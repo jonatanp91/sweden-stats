@@ -153,3 +153,22 @@ Datan hämtas inte i arbetsflödet – den incheckade datan publiceras som den �
 **Konsekvens:** Adressen blir `https://jonatanp91.github.io/sweden-stats/`. Från ett privat repo kräver Pages en
 betald GitHub-plan (annars måste repot göras publikt); sajten är publik oavsett repots synlighet (utom på Enterprise).
 Schemalagd datauppdatering är ett senare steg.
+
+## B-019 Mobilanpassning: kompakta Sankey-diagram, tooltips och svep (2026-11-28)
+
+Ägaren upplevde sajten som jobbig på mobil. Mätt i emulerad iPhone 13 (390 px, riktiga pekhändelser): tooltips
+hamnade upp till ~200 px utanför skärmen och låg kvar efter scroll; kartan fångade svepet helt (sidan scrollade 0 px);
+staplade linjediagram fångade svepet delvis; Sankey-diagrammen var 720–960 px breda i en 332 px scrollruta och
+kalkylatorns 1 410 px hög; legenden överlappade ritytan.
+**Beslut:**
+- Sankey under 720 px (ägarens val: anpassad Sankey, inte stapellista): flödena utan mellansteg, högst 7 noder per sida
+  (resten → "Övriga intäkter/kostnader (n)", över-/underskott visas alltid); kalkylatorn bara steg 1 (källa →
+  mottagare). Etiketter radbryts till två rader. Upplysning ovanför diagrammet: förenklat, fullständigt på dator,
+  allt i tabellen. Tabell och CSV visar alltid alla poster.
+- Tooltips: `confine: true`, maxbredd efter skärmen, döljs vid scroll/tryck utanför.
+- Linjediagram på pekskärm: ingen `inside`-zoom och `emphasis` avstängt. (Att visa tooltip via `triggerOn: 'click'`
+  eller `showTip` prövades men gjorde sidan bredare efter ett tryck i emuleringen – återtaget.)
+- Kartan på pekskärm: `roam` av tills "Zooma i kartan"; tryck på kommun hoppar inte direkt till budgeten.
+- Legendens radhöjd 30 px, långa namn kortas, diagrammet blir högre på smal skärm när legenden tar många rader.
+- Skattesidans ordning (ägarens val): kalkylatorn → staten → regionerna → kommunerna, Sankey först i varje område.
+**Konsekvens:** Allt mätt i Chromium-emulering; Safari på riktig iPhone kan bete sig annorlunda.

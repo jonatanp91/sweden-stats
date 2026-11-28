@@ -3,6 +3,7 @@
  * andel och belopp per invånare. Nyckeltal för vald enhet visas ovanför diagrammet.
  * Användaren väljer enhet och år i dropdown-menyer; valet speglas i URL:en (?kommun=0180&kommun-ar=2025)
  * så att länkar kan delas. Lyssnar på SELECT_ENTITY_EVENT (t.ex. klick i kommunkartan).
+ * Smal skärm (< COMPACT_PX): förenklat diagram utan mellansteg och med små poster sammanslagna (sankey-shared).
  * Data: public/<dataPath>/<år>.json.
  */
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
@@ -14,6 +15,7 @@ import type { FlowDataset, FlowYear } from '../lib/types';
 import { formatMnkr, formatNumber } from '../lib/format';
 import { url } from '../lib/url';
 import {
+  autoHideTooltip,
   downloadCsv,
   fetchJson,
   readParam,
@@ -23,7 +25,18 @@ import {
   writeParams,
   type SelectEntityDetail,
 } from './chart-shared';
-import { buildSankeyOption, layoutItems, pct, sankeySize, WIDE_PX, type SankeyItem } from './sankey-shared';
+import {
+  buildSankeyOption,
+  COMPACT_PX,
+  compactGeometry,
+  compactItems,
+  layoutItems,
+  pct,
+  sankeySize,
+  WIDE_PX,
+  withGroups,
+  type SankeyItem,
+} from './sankey-shared';
 import KeyFigureRow from './KeyFigureRow';
 
 echarts.use([SankeyChart, TooltipComponent, SVGRenderer]);
@@ -45,8 +58,21 @@ export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
   const [data, setData] = useState<FlowYear | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showTable, setShowTable] = useState(false);
-  const [narrow, setNarrow] = useState(false);
-  const [wide, setWide] = useState(false);
+  // Behållarens bredd styr layouten: kompakt (< COMPACT_PX), normal eller bred (≥ WIDE_PX)
+  const [width, setWidth] = useState(0);
+  const compact = width > 0 && width < COMPACT_PX;
+  const narrow = width > 0 && width < 720;
+  const wide = width >= WIDE_PX;
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const measure = () => setWidth(Math.round(el.clientWidth));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // Startval från URL:en
   useEffect(() => {
@@ -81,30 +107,30 @@ export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
 
   const entityName = dataset.entities.find((e) => e.code === entity)?.name ?? entity;
   const pop = data?.population?.[entity];
-  const layout = useMemo(() => {
+  const items = useMemo(() => {
     const values = data?.values[entity] ?? {};
-    const items: SankeyItem[] = dataset.nodes.map((n) => ({ ...n, value: values[n.id] ?? 0 }));
-    return layoutItems(items);
+    return dataset.nodes.map((n): SankeyItem => ({ ...n, value: values[n.id] ?? 0 }));
   }, [dataset, data, entity]);
+  // Fullständig layout (tabell, CSV) och den layout som ritas (förenklad på smal skärm)
+  const layout = useMemo(() => layoutItems(items), [items]);
+  const drawn = useMemo(() => (compact ? layoutItems(compactItems(withGroups(items))) : layout), [compact, items, layout]);
+  const geometry = useMemo(() => (compact ? compactGeometry(drawn, width) : undefined), [compact, drawn, width]);
   const { total } = layout;
-  const { height, minWidth } = sankeySize(layout, narrow, wide);
+  const { height, minWidth } = sankeySize(drawn, narrow, wide, geometry);
 
   useEffect(() => {
     if (!ref.current || !theme || !data || total === 0) return;
+    if (width === 0) return;
     const chart = chartRef.current ?? echarts.init(ref.current, undefined, { renderer: 'svg' });
     chartRef.current = chart;
-    const w = wrapRef.current?.clientWidth ?? 800;
-    const isNarrow = w < 720;
-    const isWide = w >= WIDE_PX;
-    setNarrow(isNarrow);
-    setWide(isWide);
     chart.setOption(
       buildSankeyOption({
         title: entityName,
-        layout,
+        layout: drawn,
         theme,
-        narrow: isNarrow,
-        wide: isWide,
+        narrow,
+        wide,
+        compact: geometry,
         fmt: formatMnkr,
         extra: pop ? (v) => `${formatKr(perCapita(v, pop))}/inv` : undefined,
         shareLabels: { in: 'Andel av intäkterna', out: 'Andel av utgifterna' },
@@ -113,15 +139,14 @@ export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
       true,
     );
     chart.resize();
-    const ro = new ResizeObserver(() => {
-      chart.resize();
-      const cw = wrapRef.current?.clientWidth ?? 800;
-      if (cw < 720 !== isNarrow) setNarrow(cw < 720);
-      if (cw >= WIDE_PX !== isWide) setWide(cw >= WIDE_PX);
-    });
+    const ro = new ResizeObserver(() => chart.resize());
     ro.observe(ref.current);
-    return () => ro.disconnect();
-  }, [data, entityName, layout, total, pop, theme, narrow, wide, height, coarse]);
+    const unhide = autoHideTooltip(chart, ref.current);
+    return () => {
+      ro.disconnect();
+      unhide();
+    };
+  }, [data, entityName, drawn, geometry, total, pop, theme, narrow, wide, width, height, coarse]);
 
   useEffect(() => () => chartRef.current?.dispose(), []);
 
@@ -221,6 +246,13 @@ export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
 
       {error && <p className="viz-status">Kunde inte ladda data: {error}</p>}
       {data && total === 0 && <p className="viz-status">Ingen data för {entityName} {year}.</p>}
+      {compact && total > 0 && (
+        <p className="flow__notice" role="note">
+          Förenklat diagram för liten skärm: mellanstegen visas inte och mindre poster är sammanslagna till ”Övriga”.
+          Det fullständiga diagrammet visas på en dator eller annan bredare skärm. Alla poster och belopp finns i
+          tabellen.
+        </p>
+      )}
       <div className="flow__scroll">
         <div
           ref={ref}
@@ -237,7 +269,9 @@ export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
         />
       </div>
 
-      {coarse && total > 0 && <p className="flow__static">Diagrammet är statiskt på mobil – visa tabellen för alla belopp.</p>}
+      {!compact && coarse && total > 0 && (
+        <p className="flow__static">Diagrammet är statiskt på pekskärm – visa tabellen för alla belopp.</p>
+      )}
       <div className="chart__actions">
         <button type="button" className="btn" aria-expanded={showTable} onClick={() => setShowTable((v) => !v)}>
           {showTable ? 'Dölj tabell' : 'Visa som tabell'}
@@ -304,6 +338,7 @@ export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
         .chart__table .flow__child th { padding-left: 24px; font-weight: 400; }
         .flow__pop { font-size: 0.8rem; color: var(--text-secondary); margin: 6px 0 0; }
         .flow__static { font-size: 0.8rem; color: var(--text-secondary); margin: 6px 0 0; }
+        .flow__notice { font-size: 0.8rem; color: var(--text-secondary); margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--series-1); background: var(--surface-sunken); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
       `}</style>
     </div>
   );

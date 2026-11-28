@@ -1,6 +1,6 @@
 /**
- * Gemensam kod för diagramöarna (Chart, RegionMap, FlowSankey): tema från CSS-variabler,
- * tooltip-stil och CSV-nedladdning.
+ * Gemensam kod för diagramöarna (Chart, RegionMap, FlowSankey, TaxSankey): tema från CSS-variabler,
+ * tooltip-stil (inom diagrammet, döljs vid scroll), textmätning, CSV-nedladdning och pekskärmsdetektering.
  */
 import { useEffect, useState } from 'react';
 
@@ -64,15 +64,46 @@ export function useTheme(): Theme | null {
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
-/** Gemensam tooltip-stil för ECharts. */
+/**
+ * Gemensam tooltip-stil för ECharts. `confine` håller rutan inom diagrammet (annars hamnar den utanför skärmen
+ * på mobil); bredden begränsas till diagrammets bredd så att den alltid får plats.
+ */
 export function tooltipStyle(theme: Theme) {
   return {
+    confine: true,
     backgroundColor: theme.surface,
     borderColor: theme.border,
     borderWidth: 1,
     padding: [8, 12],
     textStyle: { color: theme.textPrimary, fontSize: 13, fontFamily: FONT },
-    extraCssText: 'box-shadow: 0 4px 16px rgba(0,0,0,0.12); border-radius: 8px; max-width: 320px; white-space: normal;',
+    extraCssText:
+      'box-shadow: 0 4px 16px rgba(0,0,0,0.12); border-radius: 8px; max-width: min(320px, calc(100vw - 48px)); white-space: normal;',
+  };
+}
+
+/** Mäter textbredd (px) i diagrammens typsnitt – för marginaler, legendrader och radbrytning av etiketter. */
+let measureCtx: CanvasRenderingContext2D | null = null;
+export function textWidth(text: string, size: number, weight = 400): number {
+  measureCtx ??= document.createElement('canvas').getContext('2d');
+  if (!measureCtx) return text.length * size * 0.55;
+  measureCtx.font = `${weight} ${size}px ${FONT}`;
+  return measureCtx.measureText(text).width;
+}
+
+/**
+ * Döljer tooltip när sidan scrollas eller när man trycker utanför diagrammet. På pekskärmar ligger en tooltip
+ * annars kvar (det finns ingen "mouseleave") och täcker nästa diagram. Returnerar en städfunktion.
+ */
+export function autoHideTooltip(chart: { dispatchAction: (a: { type: string }) => void }, el: HTMLElement): () => void {
+  const hide = () => chart.dispatchAction({ type: 'hideTip' });
+  const onTouch = (e: Event) => {
+    if (!el.contains(e.target as Node)) hide();
+  };
+  window.addEventListener('scroll', hide, { passive: true });
+  document.addEventListener('touchstart', onTouch, { passive: true });
+  return () => {
+    window.removeEventListener('scroll', hide);
+    document.removeEventListener('touchstart', onTouch);
   };
 }
 

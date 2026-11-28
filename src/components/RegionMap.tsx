@@ -2,6 +2,10 @@
  * Karta över Sveriges kommuner (React-ö). Färgsätter kommunerna efter valt mått och år,
  * visar alla mått i tooltip vid hover och skickar en händelse vid klick så att t.ex. kommunens
  * Sankey-diagram kan visa samma kommun. Geometri: public/geo/kommuner.json. Data: public/<dataPath>/<år>.json.
+ *
+ * Pekskärm: zoom/panorering är avstängt tills användaren trycker "Zooma i kartan" (annars fångar kartan svepet
+ * och sidan går inte att scrolla förbi). Ett tryck på en kommun visar värdena och en knapp till kommunens budget
+ * i stället för att sidan hoppar direkt.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as echarts from 'echarts/core';
@@ -19,7 +23,9 @@ import {
   FONT,
   SELECT_ENTITY_EVENT,
   tooltipRow,
+  autoHideTooltip,
   tooltipStyle,
+  useCoarsePointer,
   useTheme,
   type SelectEntityDetail,
   type Theme,
@@ -49,6 +55,7 @@ function buildOption(
   metric: RegionalMetric,
   theme: Theme,
   narrow: boolean,
+  touch: { coarse: boolean; roam: boolean } = { coarse: false, roam: true },
 ): EChartsCoreOption {
   const names = new Map(ds.regions.map((r) => [r.code, r]));
   const values = ds.regions.map((r) => ({ name: r.code, value: data.values[r.code]?.[metric.key] ?? null }));
@@ -79,7 +86,9 @@ function buildOption(
           `<div style="font-weight:600">${escapeHtml(r.name)}</div>` +
           `<div style="color:${theme.axisLabel};font-size:12px;margin-bottom:6px">${escapeHtml(r.group ?? '')} · ${data.year}</div>` +
           rows +
-          `<div style="color:${theme.axisLabel};font-size:12px;margin-top:6px">Klicka för att se kommunens budget</div>`
+          `<div style="color:${theme.axisLabel};font-size:12px;margin-top:6px">${
+            touch.coarse ? 'Knappen under kartan visar kommunens budget' : 'Klicka för att se kommunens budget'
+          }</div>`
         );
       },
     },
@@ -106,7 +115,7 @@ function buildOption(
         type: 'map',
         map: MAP_NAME,
         nameProperty: 'code',
-        roam: true,
+        roam: touch.roam,
         scaleLimit: { min: 1, max: 12 },
         // Sverige ligger långt norrut: utan korrigering ser landet utdraget ut
         aspectScale: 0.5,
@@ -137,6 +146,10 @@ export default function RegionMap({ dataset }: { dataset: RegionalDataset }) {
   const [error, setError] = useState<string | null>(null);
   const [showTable, setShowTable] = useState(false);
   const [narrow, setNarrow] = useState(false);
+  const coarse = useCoarsePointer();
+  // Pekskärm: zoom/panorering bara när användaren slagit på det; vald kommun (tryck) visas under kartan
+  const [roamOn, setRoamOn] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
 
   // Byt år om valt mått saknar data för det året
   useEffect(() => {
@@ -165,16 +178,29 @@ export default function RegionMap({ dataset }: { dataset: RegionalDataset }) {
     chartRef.current = chart;
     const isNarrow = ref.current.clientWidth < 560;
     setNarrow(isNarrow);
-    chart.setOption(buildOption(dataset, data, metric, theme, isNarrow), true);
+    chart.setOption(buildOption(dataset, data, metric, theme, isNarrow, { coarse, roam: !coarse || roamOn }), true);
     chart.off('click');
     chart.on('click', (p) => {
-      const detail: SelectEntityDetail = { param: dataset.level, code: String(p.name), year };
-      window.dispatchEvent(new CustomEvent(SELECT_ENTITY_EVENT, { detail }));
+      if (coarse) {
+        setPicked(String(p.name));
+        return;
+      }
+      selectEntity(String(p.name));
     });
     const ro = new ResizeObserver(() => chart.resize());
     ro.observe(ref.current);
-    return () => ro.disconnect();
-  }, [dataset, data, metric, theme, geoReady, year]);
+    const unhide = autoHideTooltip(chart, ref.current);
+    return () => {
+      ro.disconnect();
+      unhide();
+    };
+  }, [dataset, data, metric, theme, geoReady, year, coarse, roamOn]);
+
+  const selectEntity = (code: string) => {
+    const detail: SelectEntityDetail = { param: dataset.level, code, year };
+    window.dispatchEvent(new CustomEvent(SELECT_ENTITY_EVENT, { detail }));
+  };
+  const pickedRegion = picked ? dataset.regions.find((r) => r.code === picked) : undefined;
 
   useEffect(() => () => chartRef.current?.dispose(), []);
 
@@ -234,12 +260,36 @@ export default function RegionMap({ dataset }: { dataset: RegionalDataset }) {
 
       {error && <p className="viz-status">Kunde inte ladda kartan: {error}</p>}
       <div className="region-map__layout">
-        <div
-          ref={ref}
-          className="region-map__canvas"
-          role="img"
-          aria-label={`Karta över Sveriges kommuner: ${metric.label} ${year}. Visa tabellen för exakta värden.`}
-        />
+        <div className="region-map__stage">
+          <div
+            ref={ref}
+            className="region-map__canvas"
+            style={coarse ? { touchAction: roamOn ? 'none' : 'pan-y' } : undefined}
+            role="img"
+            aria-label={`Karta över Sveriges kommuner: ${metric.label} ${year}. Visa tabellen för exakta värden.`}
+          />
+          {coarse && (
+            <button
+              type="button"
+              className="btn region-map__zoom"
+              aria-pressed={roamOn}
+              onClick={() => setRoamOn((v) => !v)}
+            >
+              {roamOn ? 'Klar' : 'Zooma i kartan'}
+            </button>
+          )}
+          {coarse && roamOn && <p className="region-map__hint">Nyp för att zooma, dra för att flytta. Tryck Klar för att scrolla sidan igen.</p>}
+          {coarse && pickedRegion && (
+            <div className="region-map__picked">
+              <span>
+                <strong>{pickedRegion.name}</strong> · {fmt(data?.values[pickedRegion.code]?.[metric.key], metric)}
+              </span>
+              <button type="button" className="btn" onClick={() => selectEntity(pickedRegion.code)}>
+                Visa kommunens budget
+              </button>
+            </div>
+          )}
+        </div>
         {ranking && ranking.count > 0 && (
           <aside className="region-map__ranking" aria-label={`Högst och lägst: ${metric.label}`}>
             <h3>Högst {metric.label.toLowerCase()}</h3>
@@ -306,7 +356,12 @@ export default function RegionMap({ dataset }: { dataset: RegionalDataset }) {
       )}
       <style>{`
         .region-map__layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
-        .region-map__canvas { width: 100%; height: ${narrow ? 560 : 720}px; }
+        .region-map__stage { position: relative; min-width: 0; }
+        .region-map__canvas { width: 100%; height: ${narrow ? 480 : 720}px; }
+        .region-map__zoom { position: absolute; top: 4px; right: 4px; }
+        .region-map__zoom[aria-pressed='true'] { background: var(--text-primary); color: var(--surface); }
+        .region-map__hint { font-size: 0.8rem; color: var(--text-secondary); margin: 4px 0 0; }
+        .region-map__picked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 0.9rem; }
         .region-map__ranking h3 { font-size: 0.85rem; margin: 8px 0 6px; color: var(--text-secondary); }
         .region-map__ranking ol { list-style: none; margin: 0 0 12px; padding: 0; font-size: 0.875rem; }
         .region-map__ranking li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--grid); }

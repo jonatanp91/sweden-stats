@@ -7,10 +7,15 @@
  *
  * Utan mittnod: om någon utflödesnod har `from` (källa → belopp) går länkarna direkt från källorna till
  * mottagarna (kalkylatorn: bruttolön och arbetsgivaravgifter var för sig). Då ritas inget centrum.
+ *
+ * Kompakt läge (smal skärm, se `compactItems`/`compactGeometry`): diagrammet ritas i behållarens bredd utan
+ * sidledsscroll. Mellansteg tas bort, små poster slås ihop till "Övriga …" och etiketterna radbryts.
  */
 import type { EChartsCoreOption } from 'echarts/core';
 import { formatNumber } from '../lib/format';
-import { escapeHtml, FONT, tooltipRow, tooltipStyle, type Theme } from './chart-shared';
+import { escapeHtml, FONT, textWidth, tooltipRow, tooltipStyle, type Theme } from './chart-shared';
+
+export { textWidth };
 
 export const CENTER = '__center';
 
@@ -29,14 +34,6 @@ export interface SankeyItem {
 export const pct = (v: number, total: number) =>
   total > 0 ? `${formatNumber((v / total) * 100, v / total < 0.01 ? 1 : 0)} %` : '–';
 
-/** Mäter etiketternas bredd (px) så att marginalerna räcker utan att text klipps. */
-let measureCtx: CanvasRenderingContext2D | null = null;
-export function textWidth(text: string, size: number): number {
-  measureCtx ??= document.createElement('canvas').getContext('2d');
-  if (!measureCtx) return text.length * size * 0.55;
-  measureCtx.font = `${size}px ${FONT}`;
-  return measureCtx.measureText(text).width;
-}
 
 /**
  * Lägger till gruppnodernas belopp (summan av barnen), tar bort tomma noder och sorterar så att barnen
@@ -72,6 +69,121 @@ export function layoutItems(rawItems: SankeyItem[]): SankeyLayout {
   return { items, total, hasGroups, maxColumn };
 }
 
+/** Bredd (px) under vilken Sankey-diagrammen ritas kompakt. */
+export const COMPACT_PX = 720;
+
+/** Flest noder per sida i kompakt läge (utöver över-/underskott). */
+export const COMPACT_MAX_PER_SIDE = 7;
+
+/**
+ * Förenklar posterna för smal skärm. Indata ska ha gruppbelopp ifyllda (`withGroups`).
+ * - Med direkta länkar (`from`, kalkylatorn): grupperna blir slutnoder och deras barn tas bort
+ *   (bara första steget: källa → mottagare).
+ * - Annars: gruppnoderna tas bort och barnen blir vanliga noder.
+ * Därefter behålls de största posterna per sida; resten slås ihop till en "Övriga …"-nod (summan oförändrad).
+ * Över-/underskott (`role: 'balance'`) behålls alltid.
+ */
+export function compactItems(
+  items: SankeyItem[],
+  otherLabel: { in: string; out: string } = { in: 'Övriga intäkter', out: 'Övriga kostnader' },
+  maxPerSide = COMPACT_MAX_PER_SIDE,
+): SankeyItem[] {
+  const direct = items.some((i) => i.from);
+  const groupIds = new Set(items.filter((i) => i.role === 'group').map((i) => i.id));
+  const flat: SankeyItem[] = direct
+    ? items
+        .filter((i) => !(i.parent && groupIds.has(i.parent)))
+        .map((i) => (i.role === 'group' ? { ...i, role: undefined } : i))
+    : items.filter((i) => i.role !== 'group').map((i) => ({ ...i, parent: undefined }));
+
+  const out: SankeyItem[] = [];
+  for (const side of ['in', 'out'] as const) {
+    const all = flat.filter((i) => i.side === side);
+    const balance = all.filter((i) => i.role === 'balance');
+    const rest = all.filter((i) => i.role !== 'balance');
+    if (rest.length <= maxPerSide) {
+      out.push(...all);
+      continue;
+    }
+    const keep = new Set([...rest].sort((a, b) => b.value - a.value).slice(0, maxPerSide - 1).map((i) => i.id));
+    const merged = rest.filter((i) => !keep.has(i.id));
+    const from: Record<string, number> = {};
+    for (const m of merged) for (const [k, v] of Object.entries(m.from ?? {})) from[k] = (from[k] ?? 0) + v;
+    out.push(
+      ...rest.filter((i) => keep.has(i.id)),
+      {
+        id: `__ovrigt-${side}`,
+        label: `${otherLabel[side]} (${merged.length})`,
+        side,
+        value: merged.reduce((a, m) => a + m.value, 0),
+        description: `Sammanslagna poster: ${merged.map((m) => m.label).join(', ')}`,
+        ...(direct && side === 'out' ? { from } : {}),
+      },
+      ...balance,
+    );
+  }
+  return out;
+}
+
+/** Radbryter en etikett till högst `maxLines` rader inom `width` px; sista raden kortas med "…" vid behov. */
+export function wrapLabel(text: string, width: number, size: number, maxLines = 2): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = '';
+  for (let i = 0; i < words.length; i++) {
+    const next = cur ? `${cur} ${words[i]}` : words[i]!;
+    if (!cur || textWidth(next, size) <= width) {
+      cur = next;
+      continue;
+    }
+    if (lines.length === maxLines - 1) {
+      cur = `${cur} ${words.slice(i).join(' ')}`;
+      break;
+    }
+    lines.push(cur);
+    cur = words[i]!;
+  }
+  if (cur) lines.push(cur);
+  const last = lines.length - 1;
+  if (last >= 0 && textWidth(lines[last]!, size) > width) {
+    let t = lines[last]!;
+    while (t.length > 1 && textWidth(`${t}…`, size) > width) t = t.slice(0, -1);
+    lines[last] = `${t.trimEnd()}…`;
+  }
+  return lines;
+}
+
+const COMPACT_SIZE = 11;
+const COMPACT_LINE = 13;
+
+/** Mått för kompakt läge: etikettbredd per sida, radbrutna namn och avstånd mellan noderna. */
+export interface CompactGeometry {
+  labelWidth: number;
+  names: Map<string, string[]>;
+  nodeGap: number;
+  height: number;
+  /** Marginal ovan/under noderna: etiketterna centreras på noden och får inte klippas i kanten. */
+  top: number;
+  bottom: number;
+}
+
+export function compactGeometry(layout: SankeyLayout, width: number): CompactGeometry {
+  const direct = layout.items.some((i) => i.from);
+  // Två kolumner (direkta länkar) behöver mindre mittyta än tre (källa → centrum → mottagare)
+  const middle = direct ? 64 : 96;
+  const labelWidth = Math.max(88, Math.min(180, Math.floor((width - middle) / 2) - 8));
+  const names = new Map(layout.items.map((it) => [it.id, wrapLabel(it.label, labelWidth, COMPACT_SIZE)]));
+  const lines = Math.max(...[...names.values()].map((n) => n.length), 1) + 1; // + raden med belopp
+  // Etiketterna centreras på noden: avståndet måste rymma en hel etikett så att grannar inte överlappar
+  const nodeGap = lines * COMPACT_LINE + 4;
+  const n = layout.maxColumn;
+  const half = Math.ceil((lines * COMPACT_LINE) / 2) + 2;
+  const top = direct ? half : Math.max(40, half);
+  const bottom = half;
+  const height = Math.max(300, top + bottom + (n - 1) * nodeGap + Math.max(160, n * 22));
+  return { labelWidth, names, nodeGap, height, top, bottom };
+}
+
 export interface SankeyOptions {
   title: string;
   layout: SankeyLayout;
@@ -89,6 +201,8 @@ export interface SankeyOptions {
   interactive?: boolean;
   /** Brett diagram (≥ WIDE_PX): etiketterna får plats på en rad även med grupper. */
   wide?: boolean;
+  /** Kompakt läge för smal skärm (posterna ska redan vara förenklade med `compactItems`). */
+  compact?: CompactGeometry;
 }
 
 /** Diagrambredd (px) från vilken etiketterna i diagram med grupper ritas på en rad. */
@@ -104,7 +218,8 @@ export function buildSankeyOption(o: SankeyOptions): EChartsCoreOption {
   const stacked = o.narrow || (layout.hasGroups && !o.wide);
   const colorOf = (it: SankeyItem) => (o.colorOf ?? defaultColor)(it, theme);
   const byId = new Map(items.map((i) => [i.id, i]));
-  const size = o.narrow ? 11 : 12;
+  const compact = o.compact;
+  const size = compact ? COMPACT_SIZE : o.narrow ? 11 : 12;
   const inGroups = items.some((i) => i.side === 'in' && i.role === 'group');
   const outGroups = items.some((i) => i.side === 'out' && i.role === 'group');
   // Utan mittnod går länkarna direkt från källorna till mottagarna
@@ -118,7 +233,8 @@ export function buildSankeyOption(o: SankeyOptions): EChartsCoreOption {
   };
 
   const valueText = (v: number) => {
-    const e = extra?.(v);
+    // Kompakt: bara belopp och andel (per invånare finns i tabellen)
+    const e = compact ? null : extra?.(v);
     return `${fmt(v)} · ${pct(v, total)}${e ? ` · ${e}` : ''}`;
   };
   const rich = {
@@ -127,8 +243,13 @@ export function buildSankeyOption(o: SankeyOptions): EChartsCoreOption {
     val: { color: theme.textSecondary, fontSize: size, fontFamily: FONT },
     title: { color: theme.textPrimary, fontSize: 13, fontWeight: 600, fontFamily: FONT },
   };
-  const leafLabel = (it: SankeyItem) =>
-    stacked ? `{name|${it.label}}\n{val|${valueText(it.value)}}` : `{name|${it.label}}  {val|${valueText(it.value)}}`;
+  const leafLabel = (it: SankeyItem) => {
+    if (compact) {
+      const lines = compact.names.get(it.id) ?? [it.label];
+      return `${lines.map((l) => `{name|${l}}`).join('\n')}\n{val|${valueText(it.value)}}`;
+    }
+    return stacked ? `{name|${it.label}}\n{val|${valueText(it.value)}}` : `{name|${it.label}}  {val|${valueText(it.value)}}`;
+  };
   // Gruppetiketter ligger i luckan mot centrum (över länkarna) och får därför en bakgrund
   const groupLabel = (it: SankeyItem) => ({
     position: it.side === 'in' ? 'right' : 'left',
@@ -149,7 +270,12 @@ export function buildSankeyOption(o: SankeyOptions): EChartsCoreOption {
       label:
         it.role === 'group'
           ? groupLabel(it)
-          : { position: it.side === 'in' ? 'left' : 'right', formatter: leafLabel(it), rich, lineHeight: size + 4 },
+          : {
+              position: it.side === 'in' ? 'left' : 'right',
+              formatter: leafLabel(it),
+              rich,
+              lineHeight: compact ? COMPACT_LINE : size + 4,
+            },
     })),
     ...(direct
       ? []
@@ -179,7 +305,9 @@ export function buildSankeyOption(o: SankeyOptions): EChartsCoreOption {
       });
 
   const leafWidth = (side: 'in' | 'out') =>
-    Math.ceil(
+    compact
+      ? compact.labelWidth
+      : Math.ceil(
       items
         .filter((i) => i.side === side && i.role !== 'group')
         .reduce((max, it) => {
@@ -244,10 +372,10 @@ export function buildSankeyOption(o: SankeyOptions): EChartsCoreOption {
         type: 'sankey',
         left: leafWidth('in') + 12,
         right: leafWidth('out') + 12,
-        top: direct ? 16 : 44,
-        bottom: 8,
-        nodeWidth: 14,
-        nodeGap: stacked ? 24 : 16,
+        top: compact ? compact.top : direct ? 16 : 44,
+        bottom: compact ? compact.bottom : 8,
+        nodeWidth: compact ? 10 : 14,
+        nodeGap: compact ? compact.nodeGap : stacked ? 24 : 16,
         nodeAlign: 'justify',
         layoutIterations: 0,
         draggable: false,
@@ -261,8 +389,9 @@ export function buildSankeyOption(o: SankeyOptions): EChartsCoreOption {
   };
 }
 
-/** Diagramhöjd och minsta bredd för en layout. */
-export function sankeySize(layout: SankeyLayout, narrow: boolean, wide = false) {
+/** Diagramhöjd och minsta bredd för en layout (kompakt: höjd från geometrin, ingen minsta bredd). */
+export function sankeySize(layout: SankeyLayout, narrow: boolean, wide = false, compact?: CompactGeometry) {
+  if (compact) return { height: compact.height, minWidth: 0 };
   const stacked = narrow || (layout.hasGroups && !wide);
   return {
     height: Math.max(440, layout.maxColumn * (stacked ? 54 : 44) + 60),
