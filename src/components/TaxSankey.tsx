@@ -4,6 +4,7 @@
  * Steg 2: vad mottagarna använder pengarna till, fördelat efter deras budgetandelar (flödesdatasetens årsfiler).
  * Beräkningen görs i src/lib/tax.ts; regler och skattesatser finns i datasetet (Skatteverket).
  * Valen speglas i URL:en (?lon=40000&kommun=0180) och kommunen följer klick i kommunkartan.
+ * Smal skärm (< COMPACT_PX): bara steg 1 ritas (mottagarna blir slutnoder); steg 2 finns i tabellen.
  */
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import * as echarts from 'echarts/core';
@@ -16,6 +17,7 @@ import { buildItems } from '../lib/tax-flow';
 import { formatNumber } from '../lib/format';
 import { url } from '../lib/url';
 import {
+  autoHideTooltip,
   downloadCsv,
   fetchJson,
   readParam,
@@ -26,7 +28,18 @@ import {
   type SelectEntityDetail,
   type Theme,
 } from './chart-shared';
-import { buildSankeyOption, layoutItems, pct, sankeySize, WIDE_PX, type SankeyItem } from './sankey-shared';
+import {
+  buildSankeyOption,
+  COMPACT_PX,
+  compactGeometry,
+  compactItems,
+  layoutItems,
+  pct,
+  sankeySize,
+  WIDE_PX,
+  withGroups,
+  type SankeyItem,
+} from './sankey-shared';
 import KeyFigureRow from './KeyFigureRow';
 
 echarts.use([SankeyChart, TooltipComponent, SVGRenderer]);
@@ -59,14 +72,27 @@ export default function TaxSankey({ dataset }: { dataset: TaxCalculatorDataset }
   const [church, setChurch] = useState(false);
   const [perYear, setPerYear] = useState(false);
   const [showTable, setShowTable] = useState(false);
-  const [narrow, setNarrow] = useState(false);
-  const [wide, setWide] = useState(false);
+  // Behållarens bredd styr layouten: kompakt (< COMPACT_PX), normal eller bred (≥ WIDE_PX)
+  const [width, setWidth] = useState(0);
+  const compact = width > 0 && width < COMPACT_PX;
+  const narrow = width > 0 && width < 720;
+  const wide = width >= WIDE_PX;
   const [flows, setFlows] = useState<{ kommun: FlowYear | null; region: FlowYear | null; staten: FlowYear | null }>({
     kommun: null,
     region: null,
     staten: null,
   });
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const measure = () => setWidth(Math.round(el.clientWidth));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // Startval från URL:en
   useEffect(() => {
@@ -108,27 +134,30 @@ export default function TaxSankey({ dataset }: { dataset: TaxCalculatorDataset }
     () => buildItems(dataset, rules, result, kommun, flows, divisor),
     [dataset, rules, result, kommun, flows, divisor],
   );
+  // Fullständig layout (tabell, CSV) och den layout som ritas (bara steg 1 på smal skärm)
   const layout = useMemo(() => layoutItems(built.items), [built]);
-  const { height, minWidth } = sankeySize(layout, narrow, wide);
+  const drawn = useMemo(
+    () => (compact ? layoutItems(compactItems(withGroups(built.items), { in: 'Övrigt', out: 'Övrigt' })) : layout),
+    [compact, built, layout],
+  );
+  const geometry = useMemo(() => (compact ? compactGeometry(drawn, width) : undefined), [compact, drawn, width]);
+  const { height, minWidth } = sankeySize(drawn, narrow, wide, geometry);
   const total = layout.total;
   const marginal = useMemo(() => marginalTax(salary * 12, rates, rules, church), [salary, rates, rules, church]);
 
   useEffect(() => {
     if (!ref.current || !theme || total <= 0) return;
+    if (width === 0) return;
     const chart = chartRef.current ?? echarts.init(ref.current, undefined, { renderer: 'svg' });
     chartRef.current = chart;
-    const w = wrapRef.current?.clientWidth ?? 800;
-    const isNarrow = w < 720;
-    const isWide = w >= WIDE_PX;
-    setNarrow(isNarrow);
-    setWide(isWide);
     chart.setOption(
       buildSankeyOption({
         title: perYear ? 'Per år' : 'Per månad',
-        layout,
+        layout: drawn,
         theme,
-        narrow: isNarrow,
-        wide: isWide,
+        narrow,
+        wide,
+        compact: geometry,
         fmt: kr,
         shareLabels: { in: 'Andel av inflödet', out: 'Andel av inflödet' },
         colorOf,
@@ -137,15 +166,14 @@ export default function TaxSankey({ dataset }: { dataset: TaxCalculatorDataset }
       true,
     );
     chart.resize();
-    const ro = new ResizeObserver(() => {
-      chart.resize();
-      const cw = wrapRef.current?.clientWidth ?? 800;
-      if (cw < 720 !== isNarrow) setNarrow(cw < 720);
-      if (cw >= WIDE_PX !== isWide) setWide(cw >= WIDE_PX);
-    });
+    const ro = new ResizeObserver(() => chart.resize());
     ro.observe(ref.current);
-    return () => ro.disconnect();
-  }, [layout, total, theme, narrow, wide, height, perYear, coarse]);
+    const unhide = autoHideTooltip(chart, ref.current);
+    return () => {
+      ro.disconnect();
+      unhide();
+    };
+  }, [drawn, geometry, total, theme, narrow, wide, width, height, perYear, coarse]);
 
   useEffect(() => () => chartRef.current?.dispose(), []);
 
@@ -296,6 +324,13 @@ export default function TaxSankey({ dataset }: { dataset: TaxCalculatorDataset }
           pengarna till (skatter är inte öronmärkta, så fördelningen följer mottagarens budget).
         </p>
       )}
+      {compact && total > 0 && (
+        <p className="flow__notice" role="note">
+          Förenklat diagram för liten skärm: bara första steget visas – vart lönen går. Vad kommunen, regionen och staten
+          använder pengarna till syns i det fullständiga diagrammet på en dator eller annan bredare skärm. Alla poster
+          och belopp finns i tabellen.
+        </p>
+      )}
       <div className="flow__scroll">
         <div
           ref={ref}
@@ -311,7 +346,9 @@ export default function TaxSankey({ dataset }: { dataset: TaxCalculatorDataset }
         />
       </div>
 
-      {coarse && total > 0 && <p className="flow__static">Diagrammet är statiskt på mobil – visa tabellen för alla belopp.</p>}
+      {!compact && coarse && total > 0 && (
+        <p className="flow__static">Diagrammet är statiskt på pekskärm – visa tabellen för alla belopp.</p>
+      )}
       <div className="chart__actions">
         <button type="button" className="btn" aria-expanded={showTable} onClick={() => setShowTable((v) => !v)}>
           {showTable ? 'Dölj tabell' : 'Visa som tabell'}
@@ -388,6 +425,7 @@ export default function TaxSankey({ dataset }: { dataset: TaxCalculatorDataset }
         .flow__pop { font-size: 0.8rem; color: var(--text-secondary); margin: 6px 0 0; }
         .taxcalc__lead { font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 8px; max-width: 75ch; }
         .flow__static { font-size: 0.8rem; color: var(--text-secondary); margin: 6px 0 0; }
+        .flow__notice { font-size: 0.8rem; color: var(--text-secondary); margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--series-1); background: var(--surface-sunken); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
       `}</style>
     </div>
   );

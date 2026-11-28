@@ -142,6 +142,13 @@ mottagarna har `from` (källa → belopp), så länkarna går direkt från brutt
 skattereduktioner till mottagarna (`sankey-shared.ts` ritar då inget centrum).
 På pekskärmar (`useCoarsePointer()` i `chart-shared.ts`) är Sankey-diagrammen statiska: ingen tooltip, och
 `pointer-events: none` så att sidan och sidledsscrollen fungerar. Tabellvyn har alla belopp.
+**Mobil (B-019):** under `COMPACT_PX` (720 px) ritas Sankey-diagrammen kompakt i skärmbredd (`compactItems`,
+`compactGeometry` i `sankey-shared.ts`): flödena utan mellansteg och med små poster sammanslagna till "Övriga …",
+kalkylatorn bara steg 1. En upplysning ovanför diagrammet säger att det är förenklat och att tabellen har allt.
+Tooltips har `confine` och döljs vid scroll (`autoHideTooltip`). Linjediagram: ingen fingerzoom och ingen
+seriemarkering på pekskärm (fångar annars svepet). Kartan: zoom/panorering först efter "Zooma i kartan"; tryck på en
+kommun visar en knapp till budgeten. Mätskript för mobil (svep/tooltip i emulerad iPhone) finns inte i repot –
+testa med Playwright och `Input.dispatchTouchEvent` (CDP), inte `synthesizeScrollGesture` (scrollar inte i headless).
 Bredd: alla kort följer textkolumnen (1120 px). Ett försök med bredare Sankey-/kartkort återtogs (B-016).
 Från 1300 px diagrambredd skulle etiketterna ritas på en rad (`WIDE_PX`), men det slår inte in vid nuvarande bredd.
 

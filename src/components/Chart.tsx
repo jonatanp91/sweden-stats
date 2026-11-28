@@ -12,20 +12,28 @@ import type { EChartsCoreOption } from 'echarts/core';
 import type { Dataset } from '../lib/types';
 import { alignSeries, isStacked, periodAxis } from '../lib/series';
 import { axisFormatter, formatNumber, formatPeriod } from '../lib/format';
-import { useTheme, type Theme } from './chart-shared';
+import { autoHideTooltip, textWidth, tooltipStyle, useCoarsePointer, useTheme, type Theme } from './chart-shared';
 
 echarts.use([LineChart, BarChart, GridComponent, TooltipComponent, LegendComponent, DataZoomComponent, SVGRenderer]);
 
+/** Legendens radavstånd (px): textrad (~14) + itemGap (16) som ECharts även använder mellan rader. */
+const LEGEND_ROW = 30;
+/** Längsta legendtext (px) innan den kortas med "…" – så att en post alltid får plats på en rad. */
+const legendTextMax = (width: number) => Math.max(80, width - 50);
+
 /**
- * Uppskattat antal rader som legenden radbryts på (ECharts radbryter själv men flyttar inte ritytan).
- * Bredd per post ≈ ikon + mellanrum + text (13 px, ca 7 px per tecken) + itemGap.
+ * Antal rader som legenden radbryts på (ECharts radbryter själv men flyttar inte ritytan).
+ * Bredd per post = ikon (12) + mellanrum (5) + uppmätt text (13 px, högst legendTextMax) + itemGap (16).
+ * Legenden har 5 px utfyllnad på varje sida; en liten säkerhetsmarginal gör att vi hellre räknar en rad för
+ * mycket än för lite (annars överlappar sista raden diagrammet).
  */
 function legendRows(labels: string[], width: number): number {
+  const avail = width - 10 - 4;
   let rows = 1;
   let x = 0;
   for (const l of labels) {
-    const w = 12 + 5 + l.length * 7 + 16;
-    if (x > 0 && x + w > width) {
+    const w = 12 + 5 + Math.ceil(Math.min(textWidth(l, 13), legendTextMax(width))) + 16;
+    if (x > 0 && x + w - 16 > avail) {
       rows++;
       x = 0;
     }
@@ -34,7 +42,21 @@ function legendRows(labels: string[], width: number): number {
   return rows;
 }
 
-function buildOption(ds: Dataset, axis: string[], theme: Theme, width: number): EChartsCoreOption {
+/** Avstånd från diagrammets överkant till ritytan: plats för legenden (alla rader) när det finns flera serier. */
+function gridTop(ds: Dataset, width: number): number {
+  if (ds.series.length <= 1) return 16;
+  return Math.max(width < 560 ? 76 : 48, legendRows(ds.series.map((s) => s.label), width) * LEGEND_ROW + 14);
+}
+
+/**
+ * Extra höjd på smal skärm när legenden tar många rader, så att ritytan inte krymper (76 px legend ingår i
+ * grundhöjden).
+ */
+function legendExtraHeight(ds: Dataset, width: number): number {
+  return width > 0 && width < 560 ? Math.max(0, gridTop(ds, width) - 76) : 0;
+}
+
+function buildOption(ds: Dataset, axis: string[], theme: Theme, width: number, coarse = false): EChartsCoreOption {
   const narrow = width < 560;
   const { type } = ds.chart;
   const stacked = isStacked(ds);
@@ -68,7 +90,8 @@ function buildOption(ds: Dataset, axis: string[], theme: Theme, width: number): 
           // 4px rundning endast på stapelns topp (översta segmentet), rak mot baslinjen
           borderRadius: !stacked || i === lastIndex ? [4, 4, 0, 0] : 0,
         },
-        emphasis: { focus: 'series' },
+        // Pekskärm: ingen seriemarkering (omritningen vid varje fingerrörelse gör att sidan scrollar trögt)
+        emphasis: coarse ? { disabled: true } : { focus: 'series' },
       };
     }
     const muted = s.role === 'muted';
@@ -89,7 +112,7 @@ function buildOption(ds: Dataset, axis: string[], theme: Theme, width: number): 
       itemStyle: { color, borderColor: theme.surface, borderWidth: 2 },
       areaStyle:
         type === 'area' ? { color, opacity: 0.1 } : stacked ? { color, opacity: 0.85 } : undefined,
-      emphasis: { focus: stacked ? 'series' : 'none' },
+      emphasis: coarse ? { disabled: true } : { focus: stacked ? 'series' : 'none' },
       z: muted ? 1 : 2,
     };
   });
@@ -114,7 +137,7 @@ function buildOption(ds: Dataset, axis: string[], theme: Theme, width: number): 
     grid: {
       left: 8,
       right: 16,
-      top: multi ? Math.max(narrow ? 76 : 48, legendRows(ds.series.map((s) => s.label), width) * 22 + 26) : 16,
+      top: gridTop(ds, width),
       bottom: long ? 64 : 8,
       containLabel: true,
     },
@@ -127,18 +150,14 @@ function buildOption(ds: Dataset, axis: string[], theme: Theme, width: number): 
           itemWidth: 12,
           itemHeight: 12,
           itemGap: 16,
-          textStyle: { color: theme.textSecondary, fontSize: 13 },
+          textStyle: { color: theme.textSecondary, fontSize: 13, width: legendTextMax(width), overflow: 'truncate' },
         }
       : undefined,
     tooltip: {
       trigger: 'axis',
+
       axisPointer: { type: bar ? 'shadow' : 'line', lineStyle: { color: theme.baseline }, shadowStyle: { color: theme.grid, opacity: 0.4 } },
-      backgroundColor: theme.surface,
-      borderColor: theme.border,
-      borderWidth: 1,
-      padding: [8, 12],
-      textStyle: { color: theme.textPrimary, fontSize: 13 },
-      extraCssText: 'box-shadow: 0 4px 16px rgba(0,0,0,0.12); border-radius: 8px;',
+      ...tooltipStyle(theme),
       formatter: (params: unknown) => {
         const ps = (Array.isArray(params) ? params : [params]) as {
           axisValue: string;
@@ -198,7 +217,8 @@ function buildOption(ds: Dataset, axis: string[], theme: Theme, width: number): 
     },
     dataZoom: long
       ? [
-          { type: 'inside', zoomOnMouseWheel: 'shift', moveOnMouseMove: true },
+          // Pekskärm: ingen zoom/panorering med fingret (den fångar svepet så att sidan inte scrollar) – reglaget räcker
+          ...(coarse ? [] : [{ type: 'inside', zoomOnMouseWheel: 'shift', moveOnMouseMove: true }]),
           {
             type: 'slider',
             height: 24,
@@ -237,6 +257,10 @@ export default function Chart({ dataset, height = 360 }: { dataset: Dataset; hei
   const theme = useTheme();
   const axis = useMemo(() => periodAxis(dataset.series), [dataset]);
   const [showTable, setShowTable] = useState(false);
+  const coarse = useCoarsePointer();
+  // Bredden styr legendens radantal och därmed diagrammets höjd på smal skärm
+  const [width, setWidth] = useState(0);
+  const chartHeight = height + legendExtraHeight(dataset, width);
 
   useEffect(() => {
     if (!ref.current || !theme) return;
@@ -244,11 +268,13 @@ export default function Chart({ dataset, height = 360 }: { dataset: Dataset; hei
     chartRef.current = chart;
     // Rita om när bredden ändrar layouten (smal skärm eller antal legendrader)
     const layoutKey = (w: number) => `${w < 560}|${legendRows(dataset.series.map((s) => s.label), w)}`;
-    const render = () => chart.setOption(buildOption(dataset, axis, theme, ref.current!.clientWidth), true);
+    const render = () => chart.setOption(buildOption(dataset, axis, theme, ref.current!.clientWidth, coarse), true);
     render();
     let lastKey = layoutKey(ref.current.clientWidth);
+    setWidth(ref.current.clientWidth);
     const ro = new ResizeObserver(() => {
       chart.resize();
+      setWidth(ref.current?.clientWidth ?? 0);
       const key = layoutKey(ref.current?.clientWidth ?? 0);
       if (key !== lastKey) {
         lastKey = key;
@@ -256,8 +282,13 @@ export default function Chart({ dataset, height = 360 }: { dataset: Dataset; hei
       }
     });
     ro.observe(ref.current);
-    return () => ro.disconnect();
-  }, [dataset, axis, theme]);
+    const unhide = autoHideTooltip(chart, ref.current);
+
+    return () => {
+      ro.disconnect();
+      unhide();
+    };
+  }, [dataset, axis, theme, coarse]);
 
   useEffect(() => () => chartRef.current?.dispose(), []);
 
@@ -283,7 +314,7 @@ export default function Chart({ dataset, height = 360 }: { dataset: Dataset; hei
     <div className="chart">
       <div
         ref={ref}
-        style={{ height, width: '100%' }}
+        style={{ height: chartHeight, width: '100%', touchAction: coarse ? 'pan-y' : undefined }}
         role="img"
         aria-label={`Diagram: ${dataset.title}. ${dataset.description} Visa tabellen för exakta värden.`}
       />

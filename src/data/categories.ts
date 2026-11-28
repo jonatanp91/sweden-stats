@@ -89,16 +89,20 @@ export const categories: Category[] = [
     name: 'Skatter & offentliga finanser',
     description:
       'Kommunalskatt, kommunernas, regionernas och statens budgetar, skattetrycket och statsskulden. Räkna ut vart din egen skatt går, utforska din kommun på kartan och se vart skattepengarna tar vägen.',
+    // Ordning (ägarens val): vart lönen går → staten → regionerna → kommunerna; Sankey först inom varje område.
     datasets: [
       'skatter-kalkylator',
-      'skatter-kommuner',
-      'skatter-kommun-flode',
-      'skatter-region-flode',
+      // Staten
       'skatter-staten-flode',
       'skatter-staten-utgifter',
       'skatter-skattekvot',
       'skatter-statsskuld',
       'skatter-skuld-bnp',
+      // Regionerna
+      'skatter-region-flode',
+      // Kommunerna
+      'skatter-kommun-flode',
+      'skatter-kommuner',
       'skatter-kommunalskatt-riket',
     ],
     sources: ['scb', 'statskontoret', 'riksgalden', 'skatteverket'],
