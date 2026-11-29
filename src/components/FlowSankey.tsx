@@ -44,6 +44,9 @@ echarts.use([SankeyChart, TooltipComponent, SVGRenderer]);
 /** Belopp i mnkr per invånare → kronor. */
 const perCapita = (mnkr: number, pop: number | undefined) => (pop ? (mnkr * 1e6) / pop : null);
 const formatKr = (kr: number | null) => (kr === null ? '–' : `${formatNumber(kr, 0)} kr`);
+/** Belopp i datasetets enhet: mnkr (budgetar) eller TWh (energibalansen). */
+const amountFormatter = (unit: FlowDataset['unit']) =>
+  unit === 'mnkr' ? formatMnkr : (v: number) => `${formatNumber(v, Math.abs(v) < 10 ? 1 : 0)} TWh`;
 
 export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -116,6 +119,8 @@ export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
   const drawn = useMemo(() => (compact ? layoutItems(compactItems(withGroups(items))) : layout), [compact, items, layout]);
   const geometry = useMemo(() => (compact ? compactGeometry(drawn, width) : undefined), [compact, drawn, width]);
   const { total } = layout;
+  const fmt = amountFormatter(dataset.unit);
+  const sides = dataset.sideLabels;
   const { height, minWidth } = sankeySize(drawn, narrow, wide, geometry);
 
   useEffect(() => {
@@ -131,9 +136,9 @@ export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
         narrow,
         wide,
         compact: geometry,
-        fmt: formatMnkr,
+        fmt,
         extra: pop ? (v) => `${formatKr(perCapita(v, pop))}/inv` : undefined,
-        shareLabels: { in: 'Andel av intäkterna', out: 'Andel av utgifterna' },
+        shareLabels: { in: `Andel av ${sides.in.toLowerCase()}`, out: `Andel av ${sides.out.toLowerCase()}` },
         interactive: !coarse,
       }),
       true,
@@ -177,18 +182,18 @@ export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
   const csv = () => {
     downloadCsv(
       `${dataset.id}-${entity}-${year}.csv`,
-      ['Riktning', 'Grupp', 'Post', `Belopp (${dataset.unit})`, 'Andel (%)', 'Kr per invånare'],
+      ['Riktning', 'Grupp', 'Post', `Belopp (${dataset.unit})`, 'Andel (%)', ...(pop ? ['Kr per invånare'] : [])],
       layout.items
         .filter((i) => i.role !== 'group')
         .map((r) => {
           const kr = perCapita(r.value, pop);
           return [
-            r.side === 'in' ? 'Intäkt' : 'Utgift',
+            r.side === 'in' ? sides.in : sides.out,
             r.parent ? (labelOf.get(r.parent) ?? '') : '',
             r.label,
             r.value,
             total ? Math.round((r.value / total) * 1000) / 10 : null,
-            kr === null ? null : Math.round(kr),
+            ...(pop ? [kr === null ? null : Math.round(kr)] : []),
           ];
         }),
       `${entityName} ${year}. Källa: ${[dataset.source, ...dataset.extraSources].map((s) => `${s.org} ${s.tableId ?? ''}`).join(', ')}; hämtad ${dataset.fetchedAt}`,
@@ -231,13 +236,13 @@ export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
         </label>
         <div className="flow__legend" aria-hidden="true">
           <span>
-            <i style={{ background: 'var(--series-1)' }} /> Intäkter
+            <i style={{ background: 'var(--series-1)' }} /> {sides.in}
           </span>
           <span>
-            <i style={{ background: 'var(--series-2)' }} /> Kostnader
+            <i style={{ background: 'var(--series-2)' }} /> {sides.out}
           </span>
           <span>
-            <i style={{ background: 'var(--series-muted)' }} /> Över-/underskott
+            <i style={{ background: 'var(--series-muted)' }} /> {sides.balance}
           </span>
         </div>
       </div>
@@ -265,7 +270,7 @@ export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
             pointerEvents: coarse ? 'none' : undefined,
           }}
           role="img"
-          aria-label={`Sankey-diagram: ${entityName} ${year}. Intäkter ${formatMnkr(total)}. Visa tabellen för alla poster.`}
+          aria-label={`Sankey-diagram: ${entityName} ${year}. ${sides.in} ${fmt(total)}. Visa tabellen för alla poster.`}
         />
       </div>
 
@@ -297,8 +302,8 @@ export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
             <tbody>
               {(
                 [
-                  ['Intäkter', 'in'],
-                  ['Kostnader', 'out'],
+                  [sides.in, 'in'],
+                  [sides.out, 'out'],
                 ] as const
               ).map(([title, side]) => (
                 <Fragment key={side}>
@@ -310,7 +315,7 @@ export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
                   {tableRows(side).map((r) => (
                     <tr key={r.id} className={r.role === 'group' ? 'flow__subtotal' : r.parent ? 'flow__child' : undefined}>
                       <th scope="row">{r.label}</th>
-                      <td>{formatMnkr(r.value)}</td>
+                      <td>{fmt(r.value)}</td>
                       <td>{pct(r.value, total)}</td>
                       {pop ? <td>{formatKr(perCapita(r.value, pop))}</td> : null}
                     </tr>
@@ -319,7 +324,7 @@ export default function FlowSankey({ dataset }: { dataset: FlowDataset }) {
               ))}
               <tr>
                 <th scope="row">Totalt</th>
-                <td>{formatMnkr(total)}</td>
+                <td>{fmt(total)}</td>
                 <td>100 %</td>
                 {pop ? <td>{formatKr(perCapita(total, pop))}</td> : null}
               </tr>

@@ -3,8 +3,6 @@
   "title": "Elproduktion per månad",
   "description": "Månatlig nettoproduktion av el per kraftslag. Här syns årstidsvariationen tydligt.",
   "category": "el",
-  "unit": "GWh",
-  "frequency": "month",
   "source": {
     "org": "SCB",
     "producer": "Energimyndigheten",
@@ -15,14 +13,19 @@
     "license": "CC0 1.0 (SCB öppna data)",
     "updated": "2026-11-12T07:00:00Z"
   },
-  "fetchedAt": "2026-11-22T18:55:59.878Z",
+  "extraSources": [],
+  "fetchedAt": "2026-11-29T18:35:56.822Z",
+  "notes": [
+    "De senaste månaderna kan vara preliminära och revideras av SCB.",
+    "Vattenkraft inkluderar pumpkraft. Värmekraft omfattar kraftvärme, industriellt mottryck och kondenskraft."
+  ],
+  "kind": "timeseries",
+  "unit": "GWh",
+  "frequency": "month",
   "chart": {
     "type": "stacked-area",
     "yFromZero": true
   },
-  "notes": [
-    "De senaste månaderna kan vara preliminära och revideras av SCB."
-  ],
   "series": [
     {
       "key": "Vattenkraft",

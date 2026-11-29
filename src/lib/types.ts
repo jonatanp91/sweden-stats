@@ -64,7 +64,9 @@ export const DatasetSchema = z.object({
   kind: z.literal('timeseries').default('timeseries'),
   /** Enhet för värdena, t.ex. "personer", "kt CO₂-ekv.", "°C", "GWh". */
   unit: z.string(),
-  frequency: z.enum(['year', 'quarter', 'month', 'day']),
+  /** halfyear: perioder som "2014H2" (SCB:s halvårsstatistik, t.ex. elpriser). */
+  /** hour: perioder som "2026-11-20T13:00Z" (UTC, visas i svensk tid). */
+  frequency: z.enum(['year', 'halfyear', 'quarter', 'month', 'day', 'hour']),
   /** Visningsinställningar – data och presentation hålls ihop men kan skrivas över per sida. */
   chart: z.object({
     type: ChartTypeSchema,
@@ -140,8 +142,12 @@ export const KeyFigureDefSchema = z.object({
 export const FlowDatasetSchema = z.object({
   ...baseFields,
   kind: z.literal('flow'),
-  /** Enhet för beloppen. */
-  unit: z.enum(['mnkr']),
+  /** Enhet för beloppen (mnkr för budgetar, TWh för energibalansen). */
+  unit: z.enum(['mnkr', 'TWh']),
+  /** Rubriker för vänster/höger sida och saldot (förklaring, tabell, CSV). Standard: budgetens begrepp. */
+  sideLabels: z
+    .object({ in: z.string(), out: z.string(), balance: z.string() })
+    .default({ in: 'Intäkter', out: 'Kostnader', balance: 'Över-/underskott' }),
   /** Vad användaren väljer, t.ex. "Kommun" – används i dropdown och URL (?kommun=0180). */
   entityLabel: z.string(),
   entityParam: z.string(),

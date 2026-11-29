@@ -1,0 +1,78 @@
+{
+  "id": "el-omraden",
+  "title": "Elöverskott och elunderskott per elområde",
+  "description": "Elproduktion minus elanvändning i de fyra elområdena. Norra Sverige producerar mer än det använder; södra Sverige är beroende av överföring norrifrån och import.",
+  "category": "el",
+  "source": {
+    "org": "SCB",
+    "producer": "Energimyndigheten",
+    "name": "Elproduktion och elanvändning efter elområde. Månad 2021M01–",
+    "url": "https://www.scb.se/EN0108/",
+    "apiUrl": "https://statistikdatabasen.scb.se/api/v2/tables/TAB78/data?lang=sv&outputFormat=json-stat2&valueCodes[ProdAnv]=Produktion,Anv%C3%A4ndning&valueCodes[Elomrade]=SE1,SE2,SE3,SE4&valueCodes[ContentsCode]=00000023&valueCodes[Tid]=*",
+    "tableId": "TAB78",
+    "license": "CC0 1.0 (SCB öppna data)",
+    "updated": "2026-11-12T07:00:00Z"
+  },
+  "extraSources": [],
+  "fetchedAt": "2026-11-29T18:36:30.076Z",
+  "notes": [
+    "Nettoproduktion minus användning (inkl. förluster), summerat över årets tolv månader. Positivt = överskott, negativt = underskott.",
+    "Innevarande år visas först när alla tolv månader finns.",
+    "Enligt SCB är elanvändningen per elområde i stor utsträckning modellbaserad och ska tolkas med försiktighet.",
+    "SE1 = Luleå, SE2 = Sundsvall, SE3 = Stockholm, SE4 = Malmö (Svenska kraftnäts indelning)."
+  ],
+  "kind": "timeseries",
+  "unit": "TWh",
+  "frequency": "year",
+  "chart": {
+    "type": "bar",
+    "yFromZero": true,
+    "decimals": 1
+  },
+  "series": [
+    {
+      "key": "SE1",
+      "label": "SE1",
+      "points": [
+        {"t":"2021","v":16.2},
+        {"t":"2022","v":17},
+        {"t":"2023","v":13.9},
+        {"t":"2024","v":13.2},
+        {"t":"2025","v":15.4}
+      ]
+    },
+    {
+      "key": "SE2",
+      "label": "SE2",
+      "points": [
+        {"t":"2021","v":35.3},
+        {"t":"2022","v":38.2},
+        {"t":"2023","v":33.1},
+        {"t":"2024","v":37.5},
+        {"t":"2025","v":38.8}
+      ]
+    },
+    {
+      "key": "SE3",
+      "label": "SE3",
+      "points": [
+        {"t":"2021","v":-9.1},
+        {"t":"2022","v":-8.1},
+        {"t":"2023","v":-6.5},
+        {"t":"2024","v":-5.1},
+        {"t":"2025","v":-7.9}
+      ]
+    },
+    {
+      "key": "SE4",
+      "label": "SE4",
+      "points": [
+        {"t":"2021","v":-16.9},
+        {"t":"2022","v":-13.9},
+        {"t":"2023","v":-11.9},
+        {"t":"2024","v":-12.2},
+        {"t":"2025","v":-12.6}
+      ]
+    }
+  ]
+}

@@ -4,6 +4,7 @@
  *   npm run fetch -- el klimat    → bara angivna hämtare (namn eller dataset-id)
  */
 import { fetchers } from './datasets/index.ts';
+import { trustExtraIntermediates } from './lib/certs.ts';
 import {
   writeCalculatorDataset,
   writeDataset,
@@ -11,6 +12,9 @@ import {
   writePublicFile,
   writeRegionalDataset,
 } from './lib/write-dataset.ts';
+
+// Energimyndighetens server skickar inte hela certifikatkedjan – se scripts/lib/certs.ts
+trustExtraIntermediates();
 
 const args = process.argv.slice(2);
 const selected = args.length

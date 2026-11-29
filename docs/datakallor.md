@@ -25,7 +25,13 @@ källa eller upptäcker en egenhet.
 |---|---|---|---|
 | TAB4365 | Befolkningsutveckling i riket 1749– | `Kon=1+2`; `ContentsCode`: `000000LV` folkmängd, `0000001H` födda, `0000001F` döda, `000000LX` invandringar, `0000001G` utvandringar | befolkning-* |
 | TAB4698 | Växthusgaser per sektor 1990– (MI0107, Naturvårdsverket) | `Vaxthusgaser=CO2-ekv.`; `Sektor`: `0.1` nationell total exkl. LULUCF/utrikes, `1.0`–`9.0` sektorer (`5.0` utrikes transporter och `10.0` LULUCF ingår ej i 0.1); `ContentsCode=0000018Q`. Enhet kt | utslapp-vaxthusgaser-sektor |
-| TAB5644 | Elproduktion per produktionsslag, månad 2017– (EN0108) | `Produktionsslag`: `Total`, `Vattenkraft`, `Karnkraft`, `Vindkraft`, `VarmekrF`, `VarmekrEjF`, `Solkraft`; `ContentsCode=000004DF` (GWh) | el-produktion-* |
+| TAB5644 | Elproduktion per produktionsslag, månad 2017– (EN0108) | `Produktionsslag`: `Total`, `Vattenkraft`, `Karnkraft`, `Vindkraft`, `VarmekrF`, `VarmekrEjF`, `Solkraft`; `ContentsCode=000004DF` (GWh) | el-produktion-manad |
+| TAB1010 | Eltillförsel per produktionsslag, år 1986– (EN0105) | `Prodslag`: `Tot` (inkl. import), `Imp`, `Vattenkraft`, `Pumpkraft`, `Karnkraft`, `Kraftvf`, `Kraftvi`, `Vind` (från 1993), `sol` (från 2011), `Kondens`, `Gast`; `ContentsCode` `EN0105A4` netto (GWh). Kontroll: kraftslagen = `Tot` − `Imp` | el-produktion-kraftslag |
+| TAB991 | Elanvändning per användningsområde (SNI 2007), år 2008– | `AnvOmrade`: 44 poster; `64` summa slutlig förbrukning exkl. förluster, `65` inkl. förluster och statistisk differens, `Exp` export (ingår ej). Vatten/avlopp/avfall redovisas som `31`–`32` eller `33`–`34` beroende på år. `ContentsCode=EN0105B1` (GWh). Kontroll mot `64` och `65` | el-anvandning |
+| TAB78 | Elproduktion och elanvändning per elområde, månad 2021– | `ProdAnv`: `Produktion`, `Användning` (inkl. förluster); `Elomrade` `SE1`–`SE4`; `ContentsCode=00000023` (GWh). Användningen är modellbaserad enligt SCB | el-omraden |
+| TAB5930 | Bruttoöverföring av el till och från andra länder, månad 2019– | `Land`: `totimp`, `totexp`, `Import<Land>`/`Export<Land>` för Norge, Danmark, Finland, Litauen, Tyskland, Polen; `ContentsCode=000005J8` (GWh). Länderna avrundade till hela GWh → summan kan avvika ≤ 3 GWh från totalen | el-handel-* |
+| TAB4310 | Priser på el för hushåll, halvår 2014H2– | `Kategorikwh` `DA`–`DE` (förbrukarkategori); `ContentsCode` `000006WO` handel, `000006WP` nät, `0000070Q` elskatt, `000006WR` moms, `000006WS` totalpris (öre/kWh). Delarna summerar till totalpriset (±0,05 öre) | el-pris-* |
+| TAB4063 | Installerad effekt, bruttoproduktion och antal anläggningar per elområde, år 2015– | `Elomrade` `00` riket, `SE1`–`SE4`; `Kraftslag` `Vattenkraft`, `Vind`, `sol`, `Karnkraft`, `Konv` (förnybar/icke förnybar saknas för riket); `ContentsCode` `000006HP` effekt (MW) | el-effekt |
 | TAB2017 | Kommunala skattesatser 2000– per kommun/län | `Region` (4 siffror = kommun, 2 = län, 00 = riket); `ContentsCode` `OE0101D1` total, `D2` kommun, `D3` region. Procent | skatter-kommuner |
 | TAB2015 | Kommunalskatteuppgifter, riket 1930– | `ContentsCode` `OE0101F1` total, `F2` kommun, `F3` region, `F4` församling | skatter-kommunalskatt-riket |
 | TAB6777 | Resultaträkning för kommuner 1998–, tkr | `Resultatraknposter` 010, 022, 030, 035, 040, 050, 060, 072, 080, 120 (kostnader negativa) | skatter-kommuner, skatter-kommun-flode |
@@ -48,9 +54,9 @@ intäktsuppdelning i TAB4201 överstiger RR-intäkterna (~×0,67) och skalas dä
 
 ### Kandidater för framtida dataset
 
-- TAB78 – elproduktion och elanvändning per elområde, månad 2021–
-- TAB991 / TAB1218 – elanvändning per användningsområde
-- TAB4063 – installerad effekt per elområde
+- TAB1218 – elanvändning per användningsområde och elområde
+- TAB4311 – elpriser för övriga kunder (ej hushåll)
+- TAB3571 – fördelning av elavtal per avtalstyp
 - TAB1733, TAB4717 m.fl. – detaljerade utsläpp per sektor (MI0107)
 - TAB4357 – utsläpp till luft per kommun (karta!)
 - TAB7084/7085 – konsumtionsbaserad miljöpåverkan
@@ -123,9 +129,47 @@ Andra långa serier: 98210 Stockholm-Observatoriekullen (1756–2024, fortsätte
   tabellnumret inkluderar 1,16 procentenheter begravnings-/kyrkoavgift, public service-avgift 1 % (max 1,42 IBB),
   avrundningar. Jobbskatteavdragets formel står i IL 67 kap. 7 § (Riksdagens lagtext).
 
-## Svenska kraftnät
+## Svenska kraftnät (Mimer) och eSett
 
-- Mimer: https://mimer.svk.se/ – produktion, förbrukning och utbyte per elområde, timupplöst. Ej integrerat ännu.
+- **Mimer** (https://mimer.svk.se/) har bara historik: produktion per elområde till och med 2025-03-17 och förbrukning
+  till och med 2022. Svenska kraftnät anger på sidorna att nyare data rapporteras till **eSett** och publiceras på
+  eSett Open Data. Mimer används inte av någon hämtare.
+- **eSett Open Data**, API: https://api.opendata.esett.com/ (OpenAPI: `/openapi.json`). Ingen nyckel.
+  - `GET /EXP16/Volumes?start=…&end=…&mba=<EIC>` – produktion per kraftslag (`hydro`, `nuclear`, `wind`,
+    `windOffshore`, `solar`, `thermal`, `energyStorage`, `other`, `total`).
+  - `GET /EXP15/Consumption?…` – förbrukning (`metered`, `profiled`, `flex`, `total`), **negativa** värden.
+  - Tider: `yyyy-MM-ddTHH:mm:ss.SSSZ` (UTC). Flera `mba` i samma anrop **summeras** till en rad – hämta ett område i taget.
+  - EIC-koder: SE1 `10Y1001A1001A44P`, SE2 `10Y1001A1001A45N`, SE3 `10Y1001A1001A46L`, SE4 `10Y1001A1001A47J`.
+  - **Enhet:** API:t anger ingen. Värdena är **MWh per kvart** – verifierat mot Mimer (kWh per timme): summan av fyra
+    kvartar för vindkraft hela Sverige 2025-03-11 kl. 00 = 3 297 MWh = Mimers 3 296 902 kWh.
+  - Data finns till och med gårdagen. Enstaka kvartar kan vara uppenbart fel (t.ex. SE3 2026-11-28 12:00Z,
+    schablonförbrukning −10 447 i stället för ca −445); `findSpikes()` i `scripts/lib/esett.ts` sorterar bort sådana
+    timmar och de listas i datasetets noter.
+  - Villkor (opendata.esett.com/terms): datan är offentlig och kräver ingen behörighet; ingen namngiven licens.
+
+## Energimyndigheten – statistikdatabasen (PxWeb, API v1)
+
+- API: https://pxexternal.energimyndigheten.se/api/v1/sv/Energimyndighetens_statistikdatabas/ – navigera med GET
+  (mappar `type: "l"`, tabeller `type: "t"`), hämta data med POST (`query` + `response.format = "json-stat2"`).
+  Klient: `scripts/lib/energimyndigheten.ts`. Värdekoderna är löpnummer (`"0"`, `"1"` …); årtalen finns i etiketterna.
+- **Certifikat:** servern skickar inte GlobalSigns mellancertifikat. Node (och curl) ger då
+  `UNABLE_TO_VERIFY_LEAF_SIGNATURE`. Mellancertifikatet ligger i `scripts/certs/` (med ursprung och SHA-256) och läggs
+  till i Nodes betrodda certifikat av `scripts/lib/certs.ts` (Node 22.19+). TLS-verifieringen är påslagen. Äldre
+  Node: kör med `NODE_EXTRA_CA_CERTS=scripts/certs/globalsign-gcc-r46-ov-tls-ca-2025.pem`.
+- **Licens:** varken databasen eller tabellernas metadata anger någon licens (kontrollerat 2026-11-29).
+
+| Tabell | Innehåll | Variabler/koder vi använder | Dataset |
+|---|---|---|---|
+| EN0202_A | Energibalans 2005– (officiell statistik) | `År` (etikett = årtal); `Balansrad` `0` total tillförsel, `8` statistisk differens, `9` total användning, `63` icke energiändamål, `64` slutlig användning, `65` industri, `83` bygg, `84` transport, `89` övriga; `Energivara` `0` total + 14 huvudposter (se `scripts/lib/energibalans.ts`); `Enhet` `1` GWh. Kontroller: huvudposterna = total tillförsel, sektorerna = slutlig användning | energi-balans |
+| EN0202_1 | Total energitillförsel per energivara 1970– (TWh) | `Energivara` `0`–`10`, `11` totalt. Vattenkraft inkl. vindkraft t.o.m. 1989 (källans not) | energi-tillforsel |
+| EN0202_7 | Slutlig energianvändning per sektor 1970– (TWh) | `Sektor` `0` industri, `1` transporter, `2` bostäder/service, `3` totalt | energi-slutlig-sektor |
+
+Andra intressanta tabeller: `Energiindikatorer/3/3.5` (andel el av slutlig användning), `Energiindikatorer/4/4.1`
+(installerad kapacitet och maximalt effektbehov), `Officiell_energistatistik/Kvartalsvis_energibalans`. En färdig
+tabell över **andel förnybar energi** (EU:s beräkningsmetod) finns inte i databasen.
+
+**Nätverk i molnmiljön:** Nodes inbyggda `fetch` läser inte proxyvariabler; kör hämtarna med `NODE_USE_ENV_PROXY=1`
+i Claude Code-molnmiljön. Behövs inte lokalt.
 
 ## Övriga planerade källor
 

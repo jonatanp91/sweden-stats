@@ -11,7 +11,7 @@ import { SVGRenderer } from 'echarts/renderers';
 import type { EChartsCoreOption } from 'echarts/core';
 import type { Dataset } from '../lib/types';
 import { alignSeries, isStacked, periodAxis } from '../lib/series';
-import { axisFormatter, formatNumber, formatPeriod } from '../lib/format';
+import { axisFormatter, formatHourDate, formatNumber, formatPeriod, stockholmHour } from '../lib/format';
 import { autoHideTooltip, textWidth, tooltipStyle, useCoarsePointer, useTheme, type Theme } from './chart-shared';
 
 echarts.use([LineChart, BarChart, GridComponent, TooltipComponent, LegendComponent, DataZoomComponent, SVGRenderer]);
@@ -57,7 +57,6 @@ function legendExtraHeight(ds: Dataset, width: number): number {
 }
 
 function buildOption(ds: Dataset, axis: string[], theme: Theme, width: number, coarse = false): EChartsCoreOption {
-  const narrow = width < 560;
   const { type } = ds.chart;
   const stacked = isStacked(ds);
   const bar = type === 'bar' || type === 'stacked-bar';
@@ -66,6 +65,7 @@ function buildOption(ds: Dataset, axis: string[], theme: Theme, width: number, c
   const multi = ds.series.length > 1;
   const long = axis.length > 60;
   const isMonthly = ds.frequency === 'month';
+  const isHourly = ds.frequency === 'hour';
 
   // Kategoriska färger tilldelas i fast ordning efter seriens position (aldrig cyklat).
   let colorIndex = 0;
@@ -198,8 +198,10 @@ function buildOption(ds: Dataset, axis: string[], theme: Theme, width: number, c
         color: theme.axisLabel,
         fontSize: 12,
         hideOverlap: true,
-        formatter: (t: string) => (isMonthly ? t.slice(0, 4) : formatPeriod(t)),
+        formatter: (t: string) => (isMonthly ? t.slice(0, 4) : isHourly ? formatHourDate(t) : formatPeriod(t)),
         ...(isMonthly ? { interval: (_i: number, t: string) => t.endsWith('-01') } : {}),
+        // Timdata: en etikett per dygn (midnatt svensk tid)
+        ...(isHourly ? { interval: (_i: number, t: string) => stockholmHour(t).hour === 0 } : {}),
       },
     },
     yAxis: {

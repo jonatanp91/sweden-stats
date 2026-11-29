@@ -16,6 +16,12 @@ function nextPeriod(t: string): string | null {
     const k = Number(q[2]);
     return k === 4 ? `${y + 1}K1` : `${y}K${k + 1}`;
   }
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:00Z$/.test(t)) {
+    // Timmar i UTC: inga luckor eller dubbletter vid sommartidsomställning
+    return new Date(Date.parse(t) + 3_600_000).toISOString().replace(':00.000Z', 'Z');
+  }
+  const h = /^(\d{4})H([12])$/.exec(t);
+  if (h) return h[2] === '2' ? `${Number(h[1]) + 1}H1` : `${h[1]}H2`;
   return null;
 }
 

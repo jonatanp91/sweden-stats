@@ -41,6 +41,9 @@ npm run preview        # förhandsgranska dist/
 npm run dev -- --host  # nå utvecklingsservern från telefonen (samma wifi, "Network"-adressen)
 ```
 
+I Claude Code-molnmiljön: kör hämtarna med `NODE_USE_ENV_PROXY=1 npm run fetch -- …` (Nodes `fetch` läser annars inte
+proxyn). Miljön `sweden-stats` släpper igenom SCB, Energimyndigheten, eSett, Mimer och GlobalSign (certifikat).
+
 **Windows-fallgrop:** kör alltid via `npm run …` (inte `npx astro …`/`npx vitest …`). Skripten går via
 `scripts/run.mjs`, som normaliserar drive-bokstaven. Med `c:\` (liten bokstav, vanligt i VS Code) tappar
 Astro-bygget annars all CSS och Vitest kraschar. Se `docs/beslut.md` (B-004).
@@ -66,6 +69,11 @@ scripts/
   fetch-all.ts             CLI som kör hämtare
   run.mjs                  wrapper för astro/vitest (Windows drive-bokstav)
   lib/pxweb.ts             SCB PxWebApi 2-klient + JSON-stat2 → poster
+  lib/energimyndigheten.ts Energimyndighetens PxWeb (API v1, POST) → JSON-stat2
+  lib/certs.ts, certs/     extra mellancertifikat (Energimyndighetens server skickar inte hela kedjan, B-022)
+  lib/esett.ts             eSett Open Data (kvartsvärden → timmar, bortsortering av uppenbart felaktiga kvartar)
+  lib/groups.ts            groupPeriods(): sammanslagning till ≤ 8 serier med summakontroll mot källans total
+  lib/energibalans.ts      energibalans → Sankey-flöde (netto olja, nettoexport av el, förluster)
   lib/smhi.ts              SMHI metobs-klient (CSV) + årsmedel/glidande medel
   lib/http.ts              fetch med retry/timeout
   lib/write-dataset.ts     validering + skrivning (writeDataset/writeRegionalDataset/writeFlowDataset/writePublicFile)
@@ -134,9 +142,12 @@ Sidan genereras automatiskt och visas som "Planerad" tills den har dataset. Sakn
 ## Diagramtyper
 
 `chart.type` i datasetet: `line`, `area` (en serie, tonad yta), `bar`, `stacked-bar`, `stacked-area`.
+`frequency`: `year`, `halfyear` ("2014H2"), `quarter`, `month`, `day`, `hour` ("2026-11-20T13:00Z", UTC – visas i svensk
+tid, en axeletikett per dygn). Negativa värden i staplade diagram: använd `stacked-bar` (stackas per tecken).
 Serier kan ha `role: 'muted'` (nedtonad, t.ex. brusiga årsvärden bakom ett glidande medel).
 Karta: `kind: 'regional'` → `RegionMap.tsx` (kommunnivå; geometri för län/regioner finns inte ännu).
-Sankey: `kind: 'flow'` → `FlowSankey.tsx` (färg efter roll: intäkter blå, kostnader orange, saldo grå).
+Sankey: `kind: 'flow'` → `FlowSankey.tsx` (färg efter roll: intäkter blå, kostnader orange, saldo grå). Enhet
+`mnkr` eller `TWh`; `sideLabels` ger egna rubriker (energibalansen: Tillförsel / Användning och förluster).
 Skattekalkylator: `kind: 'calculator'` → `TaxSankey.tsx` (färg per mottagare; nettolön grå). Den saknar mittnod:
 mottagarna har `from` (källa → belopp), så länkarna går direkt från bruttolön, arbetsgivaravgifter och
 skattereduktioner till mottagarna (`sankey-shared.ts` ritar då inget centrum).
@@ -159,9 +170,10 @@ Från 1300 px diagrambredd skulle etiketterna ritas på en rad (`WIDE_PX`), men 
 | Befolkning | `befolkning-folkmangd`, `befolkning-forandringar` | SCB TAB4365 |
 | Klimat & väder | `klimat-temperatur-lund` | SMHI metobs param 22, station 53430 |
 | Utsläpp & miljö | `utslapp-vaxthusgaser-sektor` | SCB TAB4698 (Naturvårdsverket) |
-| El | `el-produktion-kraftslag`, `el-produktion-manad` | SCB TAB5644 (Energimyndigheten) |
+| Energi | `energi-balans` (Sankey), `energi-tillforsel`, `energi-slutlig-sektor` | Energimyndigheten EN0202_A, EN0202_1, EN0202_7 |
+| El | `el-produktion-kraftslag` (1986–), `el-produktion-manad`, `el-timvis-produktion`, `el-anvandning`, `el-omraden`, `el-timvis-omraden`, `el-handel-land`, `el-handel-manad`, `el-effekt`, `el-pris-hushall`, `el-pris-kategori` | SCB TAB1010, TAB5644, TAB991, TAB78, TAB5930, TAB4063, TAB4310 (Energimyndigheten); eSett Open Data (timdata) |
 | Skatter & offentliga finanser | `skatter-kalkylator` (skattekalkylator), `skatter-kommuner` (karta), `skatter-kommun-flode`, `skatter-region-flode`, `skatter-staten-flode` (Sankey med nyckeltal och kr/inv), `skatter-staten-utgifter` (utgiftsområden i % av BNP), `skatter-skattekvot` (skattetryck per skattetyp), `skatter-statsskuld`, `skatter-skuld-bnp`, `skatter-kommunalskatt-riket` | SCB TAB2017, TAB2015, TAB6777, TAB4201, TAB4199, TAB6784, TAB4242, TAB6574, TAB4365, TAB6378 (Riksgälden), TAB5050, TAB121; Statskontoret årsutfall (statsbudgeten); Skatteverket (skattesatser, regler, skattetabeller); geometri SCB RegSO |
-| Övriga 11 kategorier | – (planerade, med idéer och källor) | – |
+| Övriga 10 kategorier | – (planerade, med idéer och källor) | – |
 
 Statens Sankey (`scripts/datasets/staten.ts`, `scripts/lib/statskontoret.ts`) visar skatterna **brutto** (ägarens
 val); det staten för vidare till kommuner, regioner, pensionssystemet och EU är en egen utgiftspost. Negativa
@@ -180,4 +192,4 @@ skattetabeller. Hämtaren läser flödesdataseten, så `skatter` och `staten` m�
 **Publicering:** GitHub Pages via `.github/workflows/deploy.yml` vid push till `main` → `https://jonatanp91.github.io/sweden-stats/`
 (`base` sätts av arbetsflödet; se `docs/beslut.md` B-018). All intern länkning och datahämtning måste gå via `url()`.
 
-**Nästa steg (förslag):** schemalagd datauppdatering (Actions), Svenska kraftnät-data (timvis el per elområde), valresultat, BNP/inflation (SCB/Riksbanken), kommunernas skulder och investeringar per invånare, kalkylatorn för fler inkomstår och för pensionärer (66+).
+**Nästa steg (förslag):** schemalagd datauppdatering (Actions – viktigt för timdatan, som annars blir inaktuell), andel förnybar energi (EU:s metod; finns inte hos Energimyndigheten), valresultat, BNP/inflation (SCB/Riksbanken), kommunernas skulder och investeringar per invånare, kalkylatorn för fler inkomstår och för pensionärer (66+).
