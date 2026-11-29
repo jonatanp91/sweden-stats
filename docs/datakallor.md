@@ -90,6 +90,9 @@ Andra långa serier: 98210 Stockholm-Observatoriekullen (1756–2024, fortsätte
 
 ## Statskontoret – statsbudgetens utfall (öppna data, CC0)
 
+> **Går inte att nå från molnservrar** (GitHub Actions, Claude Code-molnet): servern bryter anslutningen under
+> TLS-handskakningen. Hämta lokalt med `npm run fetch -- staten` och checka in. Se `docs/beslut.md` B-025.
+
 - Sida: https://www.statskontoret.se/analys-och-statistik/oppna-data/arsutfall/ (även Månadsutfall och
   Realekonomisk fördelning under `/analys-och-statistik/oppna-data/`).
 - Länkar: `/OpenDataArsUtfallPage/GetFile?documentType=Inkomst|Utgift&fileType=Zip|Excel&fileName=…&Year=…&status=…`.

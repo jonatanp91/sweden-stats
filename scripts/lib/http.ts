@@ -26,3 +26,33 @@ export async function fetchWithRetry(url: string, init: RequestInit = {}, attemp
   }
   throw lastError;
 }
+
+/** Felkoder som betyder att källan inte gick att nå (inte att datan var fel). */
+const NETWORK_CODES = new Set([
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT',
+  'UND_ERR_SOCKET',
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'ETIMEDOUT',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+]);
+
+/**
+ * Sant om felet beror på att källan inte gick att nå: anslutning, DNS, timeout eller serverfel (5xx/429) efter alla
+ * återförsök. Fel i själva datan (summakontroller, oväntat format, HTTP 4xx) räknas inte hit.
+ */
+export function isNetworkError(e: unknown): boolean {
+  if (e instanceof Error && /^HTTP (5\d\d|429) för /.test(e.message)) return true;
+  // Gå igenom orsakskedjan: fetch → "fetch failed" → t.ex. ConnectTimeoutError (code UND_ERR_CONNECT_TIMEOUT)
+  for (let cur: unknown = e, depth = 0; cur instanceof Error && depth < 5; cur = cur.cause, depth++) {
+    const code = (cur as Error & { code?: string }).code;
+    if (code && NETWORK_CODES.has(code)) return true;
+    if (['TimeoutError', 'AbortError', 'ConnectTimeoutError'].includes(cur.name)) return true;
+  }
+  return false;
+}

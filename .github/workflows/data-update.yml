@@ -2,8 +2,9 @@
 # publiceringen (deploy.yml). Se docs/beslut.md B-024.
 #
 # - Filer där bara hämtningstiden (fetchedAt) ändrats återställs (scripts/keep-changed-data.mjs).
-# - Misslyckas en källa sparas resten ändå, men körningen markeras som misslyckad så att det syns (och GitHub
-#   skickar e-post enligt dina notisinställningar).
+# - Går en källa inte att nå (nätverksfel) ligger den gamla datan kvar och körningen får en varning. Andra fel
+#   (t.ex. en summakontroll som stoppar) markerar körningen som misslyckad, så att det syns (och GitHub skickar
+#   e-post enligt dina notisinställningar). Övrig data sparas i båda fallen.
 # - Tester, typkontroll och bygge måste gå igenom innan något checkas in.
 name: Uppdatera data
 
@@ -39,8 +40,10 @@ jobs:
 
       - name: Hämta data från alla källor
         id: fetch
-        continue-on-error: true
-        run: npm run fetch:data
+        env:
+          FETCH_REPORT: ${{ runner.temp }}/fetch-report.json
+        # Fel hanteras i sista steget utifrån rapporten (nätverksfel → varning, övriga → misslyckad)
+        run: npm run fetch:data || true
 
       - name: Behåll bara ändrad data
         run: node scripts/keep-changed-data.mjs
@@ -74,8 +77,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy.yml --ref main
 
-      - name: Markera körningen som misslyckad om någon källa inte gick att hämta
-        if: steps.fetch.outcome == 'failure'
+      - name: Sammanfatta hämtningen
+        if: always()
+        env:
+          FETCH_REPORT: ${{ runner.temp }}/fetch-report.json
         run: |
-          echo "::error::En eller flera hämtare misslyckades – se steget 'Hämta data från alla källor'. Övrig data har sparats."
-          exit 1
+          node -e '
+            const fs = require("fs");
+            const f = process.env.FETCH_REPORT;
+            if (!fs.existsSync(f)) { console.log("::error::Hämtningen gav ingen rapport – se steget Hämta data."); process.exit(1); }
+            const { failed } = JSON.parse(fs.readFileSync(f, "utf8"));
+            const net = failed.filter((x) => x.network), other = failed.filter((x) => !x.network);
+            const lines = ["## Datauppdatering", ""];
+            if (!failed.length) lines.push("Alla källor hämtades.");
+            for (const x of net) {
+              console.log(`::warning title=${x.name} gick inte att nå::${x.message} – den tidigare datan ligger kvar.`);
+              lines.push(`- ⚠️ **${x.name}** gick inte att nå – tidigare data ligger kvar. \`${x.message}\``);
+            }
+            for (const x of other) {
+              console.log(`::error title=${x.name} misslyckades::${x.message}`);
+              lines.push(`- ❌ **${x.name}** misslyckades: \`${x.message}\``);
+            }
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+            process.exit(other.length ? 1 : 0);
+          '

@@ -194,6 +194,8 @@ skattetabeller. Hämtaren läser flödesdataseten, så `skatter` och `staten` m�
 **Schemalagd datauppdatering:** `.github/workflows/data-update.yml` kör `npm run fetch:data` varje dygn 06:17 UTC (och
 manuellt under Actions → "Uppdatera data" → Run workflow), återställer filer där bara `fetchedAt` ändrats
 (`scripts/keep-changed-data.mjs`), kör tester/typkontroll/bygge, checkar in på `main` och startar publiceringen.
-Misslyckas en hämtare sparas resten men körningen blir röd (B-024). "Hämtad" = senaste hämtning som gav ändrad data.
+Går en källa inte att nå (nätverksfel) ligger den gamla datan kvar och körningen får en varning; andra fel gör den
+röd (B-024, B-025). "Hämtad" = senaste hämtning som gav ändrad data. **Statskontoret** (`staten`) går inte att nå från
+molnservrar (GitHub Actions, Claude Code-molnet) – kör `npm run fetch -- staten` lokalt och checka in.
 
 **Nästa steg (förslag):** andel förnybar energi (EU:s metod; finns inte hos Energimyndigheten), valresultat, BNP/inflation (SCB/Riksbanken), kommunernas skulder och investeringar per invånare, kalkylatorn för fler inkomstår och för pensionärer (66+).

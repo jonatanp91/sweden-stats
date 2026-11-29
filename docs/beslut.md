@@ -232,3 +232,17 @@ Timdatan (eSett) blir inaktuell om ingen hämtar den, och andra källor uppdater
 - Misslyckas en hämtare (t.ex. en källa som är nere) sparas övrig data, men körningen markeras som misslyckad.
 **Konsekvens:** Kräver att arbetsflöden får skriva till repot och att `main` saknar regler som stoppar direkta pushar
 från GitHub Actions. GitHub kan stänga av schemalagda arbetsflöden i repon utan aktivitet under 60 dagar.
+
+## B-025 Nätverksfel i den schemalagda uppdateringen är varningar (2026-11-29)
+
+De två första körningarna av "Uppdatera data" blev röda trots att alla källor utom en fungerade: `staten`
+(Statskontoret) gick inte att nå. Statskontorets server bryter anslutningen under TLS-handskakningen
+(`ECONNRESET`/`UND_ERR_CONNECT_TIMEOUT`) både från GitHub Actions och från Claude Code-molnmiljön, men fungerar från
+ägarens dator. Sannolikt spärrar servern trafik från molntjänster eller utländska adresser (inte bekräftat).
+**Beslut:** `fetch-all.ts` skriver en rapport (`FETCH_REPORT`) som skiljer nätverksfel (`isNetworkError()` i
+`scripts/lib/http.ts`: anslutning, DNS, timeout, 5xx/429) från övriga fel. Nätverksfel ger en varning i körningen –
+den tidigare datan ligger kvar – medan datafel (summakontroller, oväntat format, 4xx) gör körningen röd.
+Sammanfattningen visas överst i körningen. Felmeddelanden visar nu den egentliga orsaken (`cause`).
+**Konsekvens:** Statens budgetdata uppdateras inte automatiskt; den hämtas lokalt (`npm run fetch -- staten`).
+Statskontoret publicerar årsutfall ett par gånger per år, så det räcker att göra det då. Alternativ om det blir
+besvärligt: hämta samma uppgifter från ESV eller fråga Statskontoret om spärren.
