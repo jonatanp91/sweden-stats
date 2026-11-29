@@ -172,3 +172,63 @@ kalkylatorns 1 410 px hög; legenden överlappade ritytan.
 - Legendens radhöjd 30 px, långa namn kortas, diagrammet blir högre på smal skärm när legenden tar många rader.
 - Skattesidans ordning (ägarens val): kalkylatorn → staten → regionerna → kommunerna, Sankey först i varje område.
 **Konsekvens:** Allt mätt i Chromium-emulering; Safari på riktig iPhone kan bete sig annorlunda.
+
+## B-020 El- och energiavsnitten: källor och perioder (2026-11-29)
+
+Ägaren valde att bygga ut el med produktion och användning, elområden och utlandshandel, elpriser och installerad
+effekt samt timdata, och energi med Energimyndighetens energibalans.
+**Beslut:**
+- Årlig elproduktion hämtas från SCB TAB1010 (1986–) i stället för helårssummor av TAB5644 (2017–). Månadsdiagrammet
+  ligger kvar på TAB5644. TAB1010 delar inte värmekraften i förnybar/icke förnybar utan i kraftvärme, industriellt
+  mottryck och kondens/gasturbiner.
+- Nya periodtyper: `halfyear` ("2014H2", elpriser) och `hour` ("2026-11-20T13:00Z"). Timmar lagras i **UTC** så att
+  sommartidsomställningen inte ger luckor eller dubbletter, och visas i svensk tid (`formatPeriod`, `stockholmHour`).
+- Sammanslagningar till ≤ 8 serier görs med `groupPeriods()` (`scripts/lib/groups.ts`), som stoppar om grupperna
+  inte summerar till källans total. Saknas alla poster i en grupp blir värdet null (saknas), inte 0.
+- Hushållens elpriser visas för förbrukarkategorin 5 000–14 999 kWh/år (prisets delar) och som jämförelse mellan
+  kategorier. Kategorin under 1 000 kWh utelämnas efter SCB:s varning om missvisande högt pris per kWh.
+
+## B-021 Timdata från eSett, inte Mimer (2026-11-29)
+
+Mimer (Svenska kraftnät) har bara historik; Svenska kraftnät hänvisar till eSett Open Data för produktion från
+2025-03-18 och förbrukning från 2023-01-01.
+**Beslut:** Timdata hämtas från eSett (`scripts/lib/esett.ts`): de senaste 14 hela dygnen, kvartsvärden summerade
+till timmar. Enheten (MWh per kvart) är inte angiven i API:t men verifierad mot Mimer. Enstaka uppenbart felaktiga
+kvartar (mer än tre gånger större/mindre än båda grannkvartarna) sorteras bort och listas i noterna – vid första
+hämtningen tre stycken, alla i förbrukningen.
+**Konsekvens:** Timdatan är en ögonblicksbild från hämtningen; den blir inaktuell tills hämtaren körs igen
+(schemalagd datauppdatering är ett senare steg). eSett anger ingen namngiven licens.
+
+## B-022 Energimyndighetens statistikdatabas och certifikatkedjan (2026-11-29)
+
+`pxexternal.energimyndigheten.se` skickar inte GlobalSigns mellancertifikat; Node avbryter då anslutningen.
+**Beslut:** Mellancertifikatet (verifierat mot GlobalSign Root R46 i systemets rotlager, SHA-256 i filen) checkas in i
+`scripts/certs/` och läggs till med `tls.setDefaultCACertificates()` (`scripts/lib/certs.ts`) när hämtningen startar.
+TLS-verifieringen stängs aldrig av. Certifikatet gäller till 2029-06-23 och måste bytas om servern byter utfärdare.
+
+## B-023 Energibalansen som Sankey (2026-11-29)
+
+**Beslut:** `energi-balans` (EN0202_A) visar total tillförsel per energivara (mellansteg Förnybart/Fossilt) till
+vänster och slutlig användning per sektor (mellansteg), icke energiändamål och förluster till höger.
+- Råolja och petroleumprodukter visas som ett netto (Sverige exporterar raffinerade produkter, så petroleumprodukterna
+  är negativa i tillförseln).
+- Elen redovisas av Energimyndigheten som import minus export. Negativ el (nettoexport) flyttas till höger sida som
+  "Nettoexport av el". Diagrammets summa i mitten blir därför större än den officiella totala tillförseln – förklarat i
+  noterna; nyckeltalen visar de officiella totalerna.
+- Förluster = total användning − slutlig användning − icke energiändamål (70–75 % är kärnkraftens omvandlingsförluster).
+- Statistisk differens får ett nod-id per sida (`diff-in`/`diff-out`), eftersom den byter tecken mellan år.
+- Flödesschemat fick `unit: 'TWh'` och `sideLabels` (rubriker för sidorna och saldot); budgetarna använder standardvärdena.
+**Inte gjort:** andel förnybar energi enligt EU:s metod finns inte i Energimyndighetens databas och räknas inte fram här.
+
+## B-024 Schemalagd datauppdatering (2026-11-29)
+
+Timdatan (eSett) blir inaktuell om ingen hämtar den, och andra källor uppdateras månads- eller årsvis.
+**Beslut:** `.github/workflows/data-update.yml` kör alla hämtare en gång per dygn (06:17 UTC) och kan startas manuellt.
+- Filer där bara `fetchedAt` ändrats återställs (`scripts/keep-changed-data.mjs`), så att historiken bara innehåller
+  verkliga dataändringar. "Hämtad" under diagrammen betyder därför senaste hämtning som gav ändrad data.
+- Tester, typkontroll och bygge körs innan något checkas in. Ändringar checkas in direkt på `main` av
+  `github-actions[bot]`, och publiceringen (deploy.yml) startas med `gh workflow run` – en push med `GITHUB_TOKEN`
+  startar inte andra arbetsflöden, men `workflow_dispatch` gör det.
+- Misslyckas en hämtare (t.ex. en källa som är nere) sparas övrig data, men körningen markeras som misslyckad.
+**Konsekvens:** Kräver att arbetsflöden får skriva till repot och att `main` saknar regler som stoppar direkta pushar
+från GitHub Actions. GitHub kan stänga av schemalagda arbetsflöden i repon utan aktivitet under 60 dagar.

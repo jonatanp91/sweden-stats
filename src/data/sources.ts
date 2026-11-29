@@ -35,8 +35,18 @@ export const sources: SourceOrg[] = [
     name: 'Svenska kraftnät',
     url: 'https://www.svk.se/',
     kind: 'primär',
-    description: 'Stamnätet för el: produktion, förbrukning, utbyte och kraftbalans per elområde. Data via Mimer.',
+    description:
+      'Stamnätet för el. Historisk produktions- och förbrukningsstatistik per elområde finns i Mimer; nyare avräkningsdata publiceras via eSett (se nedan).',
     api: 'https://mimer.svk.se/',
+  },
+  {
+    id: 'esett',
+    name: 'eSett',
+    url: 'https://opendata.esett.com/',
+    kind: 'primär',
+    description:
+      'Gemensam balansavräkning för Sverige, Finland, Norge och Danmark. Svenska kraftnät hänvisar hit för produktion (från 2025-03-18) och förbrukning (från 2023-01-01) per elområde, per kvart.',
+    api: 'https://api.opendata.esett.com/',
   },
   {
     id: 'naturvardsverket',
@@ -51,6 +61,7 @@ export const sources: SourceOrg[] = [
     url: 'https://www.energimyndigheten.se/',
     kind: 'primär',
     description: 'Energibalanser, energistatistik och prognoser. Officiell energistatistik publiceras även via SCB.',
+    api: 'https://pxexternal.energimyndigheten.se/api/v1/sv/Energimyndighetens_statistikdatabas/',
   },
   {
     id: 'val',

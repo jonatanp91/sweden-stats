@@ -1,0 +1,227 @@
+{
+  "id": "energi-balans",
+  "title": "Sveriges energibalans: varifrån energin kommer och vart den tar vägen",
+  "description": "Till vänster all energi som tillförs Sverige under ett år, per energivara. Till höger hur den används – i industri, transporter och bostäder – och hur mycket som går förlorat på vägen.",
+  "category": "energi",
+  "source": {
+    "org": "Energimyndigheten",
+    "name": "Energibalans, 2005– (EN0202_A)",
+    "url": "https://pxexternal.energimyndigheten.se/pxweb/sv/Energimyndighetens_statistikdatabas/Officiell_energistatistik/Arlig_energibalans/Balanser/EN0202_A.px/",
+    "apiUrl": "https://pxexternal.energimyndigheten.se/api/v1/sv/Energimyndighetens_statistikdatabas/Officiell_energistatistik/Arlig_energibalans/Balanser/EN0202_A.px",
+    "tableId": "EN0202_A",
+    "license": "Ingen licens angiven i källan (Energimyndighetens statistikdatabas)",
+    "updated": "2026-11-18T07:00:00Z"
+  },
+  "extraSources": [],
+  "fetchedAt": "2026-11-29T18:54:29.319Z",
+  "notes": [
+    "Total tillförsel = tillförsel av primär energi i Sverige + import − export − bunkring för utrikes sjöfart och luftfart ± lagerförändringar (Energimyndighetens definition).",
+    "Elen redovisas som import minus export. När Sverige nettoexporterar el (2025: 33.7 TWh) blir posten negativ och visas i stället till höger som \"Nettoexport av el\". Summan i diagrammets mitt är därför tillförseln före nettoexporten och större än Energimyndighetens totala tillförsel.",
+    "Råolja och petroleumprodukter visas som ett netto: Sverige importerar råolja och exporterar en stor del som raffinerade produkter.",
+    "Förluster m.m. = total energianvändning − slutlig användning − icke energiändamål. Den största delen, omkring 70–75 procent åren 2005–2025, är värme från kärnkraftverken som inte tas tillvara (insatt kärnbränsle minus producerad el i energibalansen).",
+    "Bostäder, service m.m. omfattar byggverksamhet och \"övriga\" sektorer i energibalansen (hushåll, offentlig verksamhet, övrig service, jord- och skogsbruk, fiske).",
+    "Kontroll: energivarorna summerar till total tillförsel och sektorerna till total slutlig användning för varje år.",
+    "Energimyndigheten: Observera, småhusundersökningen gällande 2025, blev inte klar i tid för denna publicering, 2024 års värden har använts, vilket påverkar sektorn hushåll och bränslen, biobränslen, olja och fjärrvärme. En uppdatering planeras kvartal 1 2027."
+  ],
+  "kind": "flow",
+  "unit": "TWh",
+  "sideLabels": {
+    "in": "Tillförsel",
+    "out": "Användning och förluster",
+    "balance": "Statistisk differens"
+  },
+  "entityLabel": "Land",
+  "entityParam": "energi",
+  "entities": [
+    {
+      "code": "SE",
+      "name": "Sverige"
+    }
+  ],
+  "defaultEntity": "SE",
+  "years": [
+    "2005",
+    "2006",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020",
+    "2021",
+    "2022",
+    "2023",
+    "2024",
+    "2025"
+  ],
+  "nodes": [
+    {
+      "id": "g-fornybart",
+      "label": "Förnybart",
+      "side": "in",
+      "role": "group"
+    },
+    {
+      "id": "g-fossilt",
+      "label": "Fossilt",
+      "side": "in",
+      "role": "group"
+    },
+    {
+      "id": "bio",
+      "label": "Biobränslen",
+      "side": "in",
+      "parent": "g-fornybart"
+    },
+    {
+      "id": "vatten",
+      "label": "Vattenkraft",
+      "side": "in",
+      "parent": "g-fornybart"
+    },
+    {
+      "id": "vind",
+      "label": "Vindkraft",
+      "side": "in",
+      "parent": "g-fornybart"
+    },
+    {
+      "id": "sol",
+      "label": "Solkraft",
+      "side": "in",
+      "parent": "g-fornybart"
+    },
+    {
+      "id": "olja",
+      "label": "Olja (netto)",
+      "side": "in",
+      "parent": "g-fossilt",
+      "description": "Råolja och petroleumprodukter: import och egen tillförsel minus export av oljeprodukter och bunkring."
+    },
+    {
+      "id": "kol",
+      "label": "Kol och koks",
+      "side": "in",
+      "parent": "g-fossilt",
+      "description": "Inklusive masugns-, koksugns- och LD-gas."
+    },
+    {
+      "id": "gas",
+      "label": "Naturgas",
+      "side": "in",
+      "parent": "g-fossilt",
+      "description": "Natur- och stadsgas."
+    },
+    {
+      "id": "karn",
+      "label": "Kärnbränsle",
+      "side": "in",
+      "description": "Energin i kärnbränslet. Ungefär en tredjedel blir el; resten är värme som inte tas tillvara."
+    },
+    {
+      "id": "ovriga",
+      "label": "Övriga bränslen",
+      "side": "in"
+    },
+    {
+      "id": "varme",
+      "label": "Primär värme",
+      "side": "in"
+    },
+    {
+      "id": "el",
+      "label": "Nettoimport av el",
+      "side": "in"
+    },
+    {
+      "id": "g-slutlig",
+      "label": "Slutlig användning",
+      "side": "out",
+      "role": "group"
+    },
+    {
+      "id": "industri",
+      "label": "Industri",
+      "side": "out",
+      "parent": "g-slutlig"
+    },
+    {
+      "id": "transport",
+      "label": "Transporter",
+      "side": "out",
+      "parent": "g-slutlig",
+      "description": "Inrikes transporter (väg, bana, sjöfart, flyg)."
+    },
+    {
+      "id": "bostader",
+      "label": "Bostäder, service m.m.",
+      "side": "out",
+      "parent": "g-slutlig",
+      "description": "Hushåll, offentlig verksamhet, övrig service, jord- och skogsbruk, fiske och byggverksamhet."
+    },
+    {
+      "id": "icke",
+      "label": "Icke energiändamål",
+      "side": "out",
+      "description": "Energivaror som inte används för sitt energiinnehåll, t.ex. som råvara."
+    },
+    {
+      "id": "forluster",
+      "label": "Omvandlings- och överföringsförluster m.m.",
+      "side": "out",
+      "description": "Total energianvändning minus slutlig användning och icke energiändamål: förluster när energi omvandlas (t.ex. i kärnkraftverk), förluster i el- och fjärrvärmenäten och energisektorns egen användning."
+    },
+    {
+      "id": "el-motsatt",
+      "label": "Nettoexport av el",
+      "side": "out"
+    },
+    {
+      "id": "diff-in",
+      "label": "Statistisk differens",
+      "side": "in",
+      "role": "balance"
+    },
+    {
+      "id": "diff-out",
+      "label": "Statistisk differens",
+      "side": "out",
+      "role": "balance"
+    }
+  ],
+  "keyFigures": [
+    {
+      "key": "tillforsel",
+      "label": "Total tillförsel",
+      "unit": "TWh",
+      "decimals": 0
+    },
+    {
+      "key": "slutlig",
+      "label": "Slutlig användning",
+      "unit": "TWh",
+      "decimals": 0
+    },
+    {
+      "key": "forluster",
+      "label": "Omvandlings- och överföringsförluster m.m.",
+      "unit": "TWh",
+      "decimals": 0
+    },
+    {
+      "key": "elnetto",
+      "label": "Nettoexport av el",
+      "unit": "TWh",
+      "decimals": 1
+    }
+  ],
+  "dataPath": "data/energi-balans"
+}

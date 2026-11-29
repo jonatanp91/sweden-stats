@@ -9,6 +9,21 @@ describe('periodAxis', () => {
     expect(axis).toEqual(['1771', '1772', '1773', '1774']);
   });
 
+  it('hanterar timmar i UTC över sommartidsomställningen', () => {
+    // Natten till 25 okt 2026 ställs klockan tillbaka – i UTC blir det ändå jämna timsteg utan dubbletter
+    const axis = periodAxis([{ key: 'a', label: 'a', points: [{ t: '2026-10-24T23:00Z', v: 1 }, { t: '2026-10-25T02:00Z', v: 2 }] }]);
+    expect(axis).toEqual(['2026-10-24T23:00Z', '2026-10-25T00:00Z', '2026-10-25T01:00Z', '2026-10-25T02:00Z']);
+  });
+
+  it('hanterar halvår över årsskifte', () => {
+    expect(periodAxis([{ key: 'a', label: 'a', points: [{ t: '2014H2', v: 1 }, { t: '2016H1', v: 2 }] }])).toEqual([
+      '2014H2',
+      '2015H1',
+      '2015H2',
+      '2016H1',
+    ]);
+  });
+
   it('hanterar månader över årsskifte', () => {
     const axis = periodAxis([{ key: 'a', label: 'A', points: [{ t: '2023-11', v: 1 }, { t: '2024-02', v: 2 }] }]);
     expect(axis).toEqual(['2023-11', '2023-12', '2024-01', '2024-02']);
@@ -55,6 +70,11 @@ describe('format', () => {
   it('formaterar perioder', () => {
     expect(formatPeriod('2024-03')).toBe('mar 2024');
     expect(formatPeriod('2024K2')).toBe('kv2 2024');
+    expect(formatPeriod('2014H2')).toBe('jul–dec 2014');
+    expect(formatPeriod('2015H1')).toBe('jan–jun 2015');
+    // UTC → svensk tid (vintertid +1, sommartid +2)
+    expect(formatPeriod('2026-11-20T12:00Z')).toBe('20 nov 2026 kl. 13–14');
+    expect(formatPeriod('2026-07-01T22:00Z')).toBe('2 jul 2026 kl. 00–01');
     expect(formatPeriod('1990')).toBe('1990');
   });
 

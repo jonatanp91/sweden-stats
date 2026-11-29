@@ -373,7 +373,8 @@ export function buildSankeyOption(o: SankeyOptions): EChartsCoreOption {
         left: leafWidth('in') + 12,
         right: leafWidth('out') + 12,
         top: compact ? compact.top : direct ? 16 : 44,
-        bottom: compact ? compact.bottom : 8,
+        // Utrymme för den nedersta etiketten (centrerad på en liten nod) så att den inte klipps
+        bottom: compact ? compact.bottom : 20,
         nodeWidth: compact ? 10 : 14,
         nodeGap: compact ? compact.nodeGap : stacked ? 24 : 16,
         nodeAlign: 'justify',

@@ -1,0 +1,81 @@
+# Hämtar all data från källorna en gång per dygn (eller manuellt), checkar in det som ändrats på main och startar
+# publiceringen (deploy.yml). Se docs/beslut.md B-024.
+#
+# - Filer där bara hämtningstiden (fetchedAt) ändrats återställs (scripts/keep-changed-data.mjs).
+# - Misslyckas en källa sparas resten ändå, men körningen markeras som misslyckad så att det syns (och GitHub
+#   skickar e-post enligt dina notisinställningar).
+# - Tester, typkontroll och bygge måste gå igenom innan något checkas in.
+name: Uppdatera data
+
+on:
+  schedule:
+    # 06:17 UTC (07:17 svensk vintertid, 08:17 sommartid). GitHub kan fördröja schemalagda körningar.
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write # checka in datan
+  actions: write # starta publiceringen (deploy.yml)
+
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Hämta data från alla källor
+        id: fetch
+        continue-on-error: true
+        run: npm run fetch:data
+
+      - name: Behåll bara ändrad data
+        run: node scripts/keep-changed-data.mjs
+
+      - name: Kontrollera (tester, typkontroll, bygge)
+        run: |
+          npm test
+          npm run check
+          npm run build
+
+      - name: Checka in ändrad data
+        id: commit
+        run: |
+          git add src/data/datasets public/data public/geo
+          if git diff --cached --quiet; then
+            echo "Ingen ny data."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Data: automatisk uppdatering $(date -u +%Y-%m-%d)" -m "$(git diff --cached --name-only)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # En push gjord med GITHUB_TOKEN startar inte andra arbetsflöden, men workflow_dispatch gör det.
+      - name: Starta publiceringen
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main
+
+      - name: Markera körningen som misslyckad om någon källa inte gick att hämta
+        if: steps.fetch.outcome == 'failure'
+        run: |
+          echo "::error::En eller flera hämtare misslyckades – se steget 'Hämta data från alla källor'. Övrig data har sparats."
+          exit 1

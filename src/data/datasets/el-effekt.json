@@ -1,0 +1,119 @@
+{
+  "id": "el-effekt",
+  "title": "Installerad effekt per kraftslag",
+  "description": "Den samlade generatoreffekten i Sveriges kraftverk – hur mycket el som kan produceras samtidigt.",
+  "category": "el",
+  "source": {
+    "org": "SCB",
+    "producer": "Energimyndigheten",
+    "name": "Bruttoproduktion, installerad effekt samt antal anläggningar fördelat på elområde. År 2015–",
+    "url": "https://www.scb.se/EN0105/",
+    "apiUrl": "https://statistikdatabasen.scb.se/api/v2/tables/TAB4063/data?lang=sv&outputFormat=json-stat2&valueCodes[Elomrade]=00&valueCodes[Kraftslag]=Vattenkraft,Karnkraft,Vind,sol,Konv&valueCodes[ContentsCode]=000006HP&valueCodes[Tid]=*",
+    "tableId": "TAB4063",
+    "license": "CC0 1.0 (SCB öppna data)",
+    "updated": "2026-10-08T06:00:00Z"
+  },
+  "extraSources": [],
+  "fetchedAt": "2026-11-29T18:38:20.566Z",
+  "notes": [
+    "Installerad generatoreffekt, omräknad från MW till GW.",
+    "Effekt är inte produktion: vind- och solkraft producerar bara när det blåser eller är soligt, så deras andel av effekten är större än av den producerade elen.",
+    "Vattenkraft inkluderar pumpkraft. Värmekraft omfattar industriellt mottryck, kraftvärme, kondenskraft och gasturbiner.",
+    "Solkraft saknar uppgift för 2015 i källan."
+  ],
+  "kind": "timeseries",
+  "unit": "GW",
+  "frequency": "year",
+  "chart": {
+    "type": "stacked-bar",
+    "yFromZero": true,
+    "decimals": 1
+  },
+  "series": [
+    {
+      "key": "Vattenkraft",
+      "label": "Vattenkraft",
+      "points": [
+        {"t":"2015","v":16.3},
+        {"t":"2016","v":16.5},
+        {"t":"2017","v":16.5},
+        {"t":"2018","v":16.4},
+        {"t":"2019","v":16.5},
+        {"t":"2020","v":16.4},
+        {"t":"2021","v":16.4},
+        {"t":"2022","v":16.4},
+        {"t":"2023","v":16.4},
+        {"t":"2024","v":16.3},
+        {"t":"2025","v":16.3}
+      ]
+    },
+    {
+      "key": "Karnkraft",
+      "label": "Kärnkraft",
+      "points": [
+        {"t":"2015","v":9.7},
+        {"t":"2016","v":9.8},
+        {"t":"2017","v":9},
+        {"t":"2018","v":8.7},
+        {"t":"2019","v":8.6},
+        {"t":"2020","v":7.8},
+        {"t":"2021","v":6.9},
+        {"t":"2022","v":6.9},
+        {"t":"2023","v":7},
+        {"t":"2024","v":7},
+        {"t":"2025","v":7}
+      ]
+    },
+    {
+      "key": "Vind",
+      "label": "Vindkraft",
+      "points": [
+        {"t":"2015","v":5.8},
+        {"t":"2016","v":6.4},
+        {"t":"2017","v":6.6},
+        {"t":"2018","v":7.3},
+        {"t":"2019","v":8.7},
+        {"t":"2020","v":10.1},
+        {"t":"2021","v":12.1},
+        {"t":"2022","v":14.3},
+        {"t":"2023","v":16.2},
+        {"t":"2024","v":16.8},
+        {"t":"2025","v":18.1}
+      ]
+    },
+    {
+      "key": "sol",
+      "label": "Solkraft",
+      "points": [
+        {"t":"2015","v":null},
+        {"t":"2016","v":0.2},
+        {"t":"2017","v":0.2},
+        {"t":"2018","v":0.4},
+        {"t":"2019","v":0.7},
+        {"t":"2020","v":1.1},
+        {"t":"2021","v":1.6},
+        {"t":"2022","v":2.4},
+        {"t":"2023","v":4},
+        {"t":"2024","v":4.8},
+        {"t":"2025","v":5.5}
+      ]
+    },
+    {
+      "key": "Konv",
+      "label": "Värmekraft",
+      "points": [
+        {"t":"2015","v":7.6},
+        {"t":"2016","v":7.5},
+        {"t":"2017","v":7.4},
+        {"t":"2018","v":8.4},
+        {"t":"2019","v":8.3},
+        {"t":"2020","v":8.4},
+        {"t":"2021","v":7.7},
+        {"t":"2022","v":7.8},
+        {"t":"2023","v":7.7},
+        {"t":"2024","v":8.2},
+        {"t":"2025","v":8.2}
+      ]
+    }
+  ]
+}
