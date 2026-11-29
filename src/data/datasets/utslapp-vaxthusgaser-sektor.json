@@ -3,8 +3,6 @@
   "title": "Sveriges växthusgasutsläpp per sektor",
   "description": "Territoriella utsläpp av växthusgaser omräknat till koldioxidekvivalenter, exklusive markanvändning (LULUCF) och utrikes transporter.",
   "category": "utslapp",
-  "unit": "miljoner ton CO₂-ekv.",
-  "frequency": "year",
   "source": {
     "org": "SCB",
     "producer": "Naturvårdsverket",
@@ -15,17 +13,21 @@
     "license": "CC0 1.0 (SCB öppna data)",
     "updated": "2025-12-16T07:00:00Z"
   },
-  "fetchedAt": "2026-11-22T18:55:59.704Z",
-  "chart": {
-    "type": "stacked-bar",
-    "yFromZero": true,
-    "decimals": 1
-  },
+  "extraSources": [],
+  "fetchedAt": "2026-11-29T20:09:28.467Z",
   "notes": [
     "Beräknat av SMED på uppdrag av Naturvårdsverket för den årliga växthusgasinventeringen enligt FN:s klimatkonvention.",
     "Avfall och lösningsmedel/övrig produktanvändning är sammanslagna till \"Övrigt\".",
     "Sektorerna summerar till SCB:s \"Nationell total (exklusive LULUCF, exklusive internationella transporter)\"."
   ],
+  "kind": "timeseries",
+  "unit": "miljoner ton CO₂-ekv.",
+  "frequency": "year",
+  "chart": {
+    "type": "stacked-bar",
+    "yFromZero": true,
+    "decimals": 1
+  },
   "series": [
     {
       "key": "transporter",

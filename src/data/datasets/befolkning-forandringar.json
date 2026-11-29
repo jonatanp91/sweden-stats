@@ -3,8 +3,6 @@
   "title": "Födda, döda, invandrade och utvandrade",
   "description": "Antal personer per år. Skillnaden mellan flödena förklarar hur folkmängden förändras.",
   "category": "befolkning",
-  "unit": "personer",
-  "frequency": "year",
   "source": {
     "org": "SCB",
     "name": "Befolkningsutvecklingen i riket efter kön. År 1749–",
@@ -14,14 +12,18 @@
     "license": "CC0 1.0 (SCB öppna data)",
     "updated": "2026-02-24T07:00:00Z"
   },
-  "fetchedAt": "2026-11-22T18:55:58.832Z",
+  "extraSources": [],
+  "fetchedAt": "2026-11-29T20:09:26.917Z",
+  "notes": [
+    "År utan uppgift i SCB:s tabell visas som luckor."
+  ],
+  "kind": "timeseries",
+  "unit": "personer",
+  "frequency": "year",
   "chart": {
     "type": "line",
     "yFromZero": true
   },
-  "notes": [
-    "År utan uppgift i SCB:s tabell visas som luckor."
-  ],
   "series": [
     {
       "key": "0000001H",

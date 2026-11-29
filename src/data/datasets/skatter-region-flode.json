@@ -23,7 +23,7 @@
       "updated": "2026-08-28T06:00:00Z"
     }
   ],
-  "fetchedAt": "2026-11-27T15:16:41.140Z",
+  "fetchedAt": "2026-11-29T20:09:58.387Z",
   "notes": [
     "Bygger på regionens resultaträkning (exklusive regionala bolag). Alla belopp i löpande priser.",
     "Verksamhetens kostnader fördelas efter respektive verksamhetsområdes andel av bruttokostnaderna. Serviceverksamheter (t.ex. fastighetsförvaltning och medicinsk service) är interna och fördelas därför inte som eget område.",
@@ -35,6 +35,11 @@
   ],
   "kind": "flow",
   "unit": "mnkr",
+  "sideLabels": {
+    "in": "Intäkter",
+    "out": "Kostnader",
+    "balance": "Över-/underskott"
+  },
   "entityLabel": "Region",
   "entityParam": "region",
   "entities": [

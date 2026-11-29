@@ -30,10 +30,10 @@
       "apiUrl": "https://statistikdatabasen.scb.se/api/v2/tables/TAB121/data?lang=sv&outputFormat=json-stat2&valueCodes[Skattetyp]=101&valueCodes[ContentsCode]=000000T8&valueCodes[Tid]=*",
       "tableId": "TAB121",
       "license": "CC0 1.0 (SCB öppna data)",
-      "updated": "2026-08-28T06:00:00Z"
+      "updated": "2026-11-27T07:00:00Z"
     }
   ],
-  "fetchedAt": "2026-11-25T07:04:43.525Z",
+  "fetchedAt": "2026-11-29T20:11:20.189Z",
   "notes": [
     "Maastrichtskulden är offentlig förvaltnings konsoliderade bruttoskuld (staten, kommuner, regioner och pensionssystemet, efter att skulder mellan dem räknats bort). Det är det officiella måttet för de offentliga finanserna: EU:s gräns är 60 % av BNP och det svenska skuldankaret 35 % (±5 procentenheter).",
     "Statsskulden är Riksgäldens mått på statens skuld vid årets slut (december). Den skiljer sig från Maastrichtskulden bl.a. genom att den inte omfattar kommunsektorn och att statens interna skulder och vissa lån till t.ex. Riksbanken räknas annorlunda.",
@@ -108,7 +108,7 @@
         {"t":"2022","v":34.4},
         {"t":"2023","v":32.3},
         {"t":"2024","v":34},
-        {"t":"2025","v":35.1}
+        {"t":"2025","v":35}
       ]
     },
     {

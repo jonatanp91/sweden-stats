@@ -3,8 +3,6 @@
   "title": "Årsmedeltemperatur i Lund",
   "description": "Årets medeltemperatur vid SMHI:s station Lund, med 10-årigt glidande medelvärde. Serien börjar 1753 men saknar data för åren 1773–1858.",
   "category": "klimat",
-  "unit": "°C",
-  "frequency": "year",
   "source": {
     "org": "SMHI",
     "name": "Lufttemperatur, månadsmedel – station Lund (53430)",
@@ -13,18 +11,22 @@
     "tableId": "parameter 22, station 53430",
     "license": "CC BY 4.0 (SMHI öppna data)"
   },
-  "fetchedAt": "2026-11-22T18:57:01.445Z",
-  "chart": {
-    "type": "line",
-    "yFromZero": false,
-    "decimals": 1
-  },
+  "extraSources": [],
+  "fetchedAt": "2026-11-29T20:09:27.585Z",
   "notes": [
     "Luckor i serien beror på att SMHI saknar fullständiga månadsvärden för de åren.",
     "Årsmedel beräknat som medelvärdet av årets tolv månadsmedel ur SMHI:s kvalitetskontrollerade arkiv. År med saknade månader är uteslutna.",
     "Glidande medelvärde = medel av de 10 senaste åren (bakåtblickande).",
     "Stationen har flyttats några gånger under perioden (se SMHI:s stationsmetadata), vilket kan påverka jämförbarheten något."
   ],
+  "kind": "timeseries",
+  "unit": "°C",
+  "frequency": "year",
+  "chart": {
+    "type": "line",
+    "yFromZero": false,
+    "decimals": 1
+  },
   "series": [
     {
       "key": "arsmedel",

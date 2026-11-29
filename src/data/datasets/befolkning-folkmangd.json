@@ -3,8 +3,6 @@
   "title": "Folkmängd i Sverige",
   "description": "Antal invånare i Sverige den 31 december varje år, sedan 1749.",
   "category": "befolkning",
-  "unit": "personer",
-  "frequency": "year",
   "source": {
     "org": "SCB",
     "name": "Befolkningsutvecklingen i riket efter kön. År 1749–",
@@ -14,14 +12,18 @@
     "license": "CC0 1.0 (SCB öppna data)",
     "updated": "2026-02-24T07:00:00Z"
   },
-  "fetchedAt": "2026-11-22T18:55:58.832Z",
+  "extraSources": [],
+  "fetchedAt": "2026-11-29T20:09:26.917Z",
+  "notes": [
+    "Folkmängd avser den 31 december respektive år."
+  ],
+  "kind": "timeseries",
+  "unit": "personer",
+  "frequency": "year",
   "chart": {
     "type": "area",
     "yFromZero": true
   },
-  "notes": [
-    "Folkmängd avser den 31 december respektive år."
-  ],
   "series": [
     {
       "key": "folkmangd",
