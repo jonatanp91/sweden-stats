@@ -7,7 +7,7 @@
     "org": "eSett",
     "name": "eSett Open Data – produktion per elområde och kraftslag (EXP16)",
     "url": "https://opendata.esett.com/production",
-    "apiUrl": "https://api.opendata.esett.com/EXP16/Volumes?start=2026-11-12T00:00:00.000Z&end=2026-11-29T18:56:28.678Z&mba=10Y1001A1001A44P",
+    "apiUrl": "https://api.opendata.esett.com/EXP16/Volumes?start=2026-11-12T00:00:00.000Z&end=2026-11-29T19:08:03.563Z&mba=10Y1001A1001A44P",
     "license": "Öppna data enligt eSetts användarvillkor (offentliga, ingen behörighet krävs; ingen namngiven licens)"
   },
   "extraSources": [
@@ -15,15 +15,15 @@
       "org": "eSett",
       "name": "eSett Open Data – förbrukning per elområde (EXP15)",
       "url": "https://opendata.esett.com/consumption",
-      "apiUrl": "https://api.opendata.esett.com/EXP15/Consumption?start=2026-11-12T00:00:00.000Z&end=2026-11-29T18:56:28.678Z&mba=10Y1001A1001A46L",
+      "apiUrl": "https://api.opendata.esett.com/EXP15/Consumption?start=2026-11-12T00:00:00.000Z&end=2026-11-29T19:08:03.563Z&mba=10Y1001A1001A46L",
       "license": "Öppna data enligt eSetts användarvillkor (offentliga, ingen behörighet krävs; ingen namngiven licens)"
     }
   ],
-  "fetchedAt": "2026-11-29T18:56:34.805Z",
+  "fetchedAt": "2026-11-29T19:08:08.688Z",
   "notes": [
     "Avräknad energi per timme (summa av fyra kvartsvärden) för de senaste 14 hela dygnen när datan hämtades. MWh per timme motsvarar medeleffekten i MW.",
     "Tidsaxeln visar svensk tid.",
-    "Datan uppdateras när hämtningsskriptet körs; den ändras inte av sig själv på sajten.",
+    "Sajten hämtar ny data automatiskt en gång per dygn (på morgonen); \"Hämtad\" visar senaste hämtningen.",
     "Förbrukningen är eSetts avräknade förbrukning (timmätt och schablonavräknad). Skillnaden ska läsas som ett ungefärligt över- eller underskott – den är inte exakt lika med överföringen mellan områden.",
     "Uppenbart felaktiga värden i källan har sorterats bort och visas som saknade: SE2 27 nov 2026 kl. 23–00 (förbrukning); SE3 28 nov 2026 kl. 13–14 (förbrukning); SE4 23 nov 2026 kl. 11–12 (förbrukning). En timme sorteras bort när en kvart är mer än tre gånger större eller mindre än både kvarten före och kvarten efter. eSett kan rätta sådana fel i efterhand."
   ],

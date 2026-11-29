@@ -191,5 +191,9 @@ skattetabeller. Hämtaren läser flödesdataseten, så `skatter` och `staten` m�
 
 **Publicering:** GitHub Pages via `.github/workflows/deploy.yml` vid push till `main` → `https://jonatanp91.github.io/sweden-stats/`
 (`base` sätts av arbetsflödet; se `docs/beslut.md` B-018). All intern länkning och datahämtning måste gå via `url()`.
+**Schemalagd datauppdatering:** `.github/workflows/data-update.yml` kör `npm run fetch:data` varje dygn 06:17 UTC (och
+manuellt under Actions → "Uppdatera data" → Run workflow), återställer filer där bara `fetchedAt` ändrats
+(`scripts/keep-changed-data.mjs`), kör tester/typkontroll/bygge, checkar in på `main` och startar publiceringen.
+Misslyckas en hämtare sparas resten men körningen blir röd (B-024). "Hämtad" = senaste hämtning som gav ändrad data.
 
-**Nästa steg (förslag):** schemalagd datauppdatering (Actions – viktigt för timdatan, som annars blir inaktuell), andel förnybar energi (EU:s metod; finns inte hos Energimyndigheten), valresultat, BNP/inflation (SCB/Riksbanken), kommunernas skulder och investeringar per invånare, kalkylatorn för fler inkomstår och för pensionärer (66+).
+**Nästa steg (förslag):** andel förnybar energi (EU:s metod; finns inte hos Energimyndigheten), valresultat, BNP/inflation (SCB/Riksbanken), kommunernas skulder och investeringar per invånare, kalkylatorn för fler inkomstår och för pensionärer (66+).

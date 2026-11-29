@@ -219,3 +219,16 @@ vänster och slutlig användning per sektor (mellansteg), icke energiändamål o
 - Statistisk differens får ett nod-id per sida (`diff-in`/`diff-out`), eftersom den byter tecken mellan år.
 - Flödesschemat fick `unit: 'TWh'` och `sideLabels` (rubriker för sidorna och saldot); budgetarna använder standardvärdena.
 **Inte gjort:** andel förnybar energi enligt EU:s metod finns inte i Energimyndighetens databas och räknas inte fram här.
+
+## B-024 Schemalagd datauppdatering (2026-11-29)
+
+Timdatan (eSett) blir inaktuell om ingen hämtar den, och andra källor uppdateras månads- eller årsvis.
+**Beslut:** `.github/workflows/data-update.yml` kör alla hämtare en gång per dygn (06:17 UTC) och kan startas manuellt.
+- Filer där bara `fetchedAt` ändrats återställs (`scripts/keep-changed-data.mjs`), så att historiken bara innehåller
+  verkliga dataändringar. "Hämtad" under diagrammen betyder därför senaste hämtning som gav ändrad data.
+- Tester, typkontroll och bygge körs innan något checkas in. Ändringar checkas in direkt på `main` av
+  `github-actions[bot]`, och publiceringen (deploy.yml) startas med `gh workflow run` – en push med `GITHUB_TOKEN`
+  startar inte andra arbetsflöden, men `workflow_dispatch` gör det.
+- Misslyckas en hämtare (t.ex. en källa som är nere) sparas övrig data, men körningen markeras som misslyckad.
+**Konsekvens:** Kräver att arbetsflöden får skriva till repot och att `main` saknar regler som stoppar direkta pushar
+från GitHub Actions. GitHub kan stänga av schemalagda arbetsflöden i repon utan aktivitet under 60 dagar.

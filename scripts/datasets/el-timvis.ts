@@ -106,7 +106,7 @@ export const elTimvis: Fetcher = {
     const common = [
       `Avräknad energi per timme (summa av fyra kvartsvärden) för de senaste ${DAYS} hela dygnen när datan hämtades. MWh per timme motsvarar medeleffekten i MW.`,
       'Tidsaxeln visar svensk tid.',
-      'Datan uppdateras när hämtningsskriptet körs; den ändras inte av sig själv på sajten.',
+      'Sajten hämtar ny data automatiskt en gång per dygn (på morgonen); "Hämtad" visar senaste hämtningen.',
     ];
 
     return [
