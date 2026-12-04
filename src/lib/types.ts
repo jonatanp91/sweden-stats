@@ -36,6 +36,11 @@ export const SeriesSchema = z.object({
   label: z.string(),
   /** 'muted' = visas nedtonat (t.ex. brusiga årsvärden bakom ett glidande medel). */
   role: z.enum(['muted']).optional(),
+  /**
+   * Använd samma färg som serien med denna nyckel (standard: seriens egen nyckel). T.ex. "Värmekraft" per elområde,
+   * som inte är uppdelad, får samma färg som "Värmekraft, förnybar" för hela Sverige.
+   */
+  colorKey: z.string().optional(),
   points: z.array(PointSchema),
 });
 
@@ -76,7 +81,40 @@ export const DatasetSchema = z.object({
     decimals: z.number().int().min(0).max(3).optional(),
   }),
   series: z.array(SeriesSchema).min(1),
+  /**
+   * Alternativa uppsättningar serier som användaren kan välja mellan i en meny, t.ex. elområden. `series` ovan är
+   * standardvalet (`defaultLabel`, t.ex. "Hela Sverige"). Samma serienyckel får samma färg i alla varianter.
+   */
+  variants: z
+    .object({
+      /** Menyns rubrik, t.ex. "Område". */
+      label: z.string(),
+      defaultLabel: z.string(),
+      options: z
+        .array(
+          z.object({
+            key: z.string(),
+            label: z.string(),
+            series: z.array(SeriesSchema).min(1),
+            /** Visas under menyn när varianten är vald, t.ex. kortare period än standardvalet. */
+            note: z.string().optional(),
+          }),
+        )
+        .min(1),
+    })
+    .optional(),
 });
+
+/** Serienycklar i färgordning för ett dataset med varianter (standardvalet först). Högst 8 får förekomma. */
+type ColorSeries = { key: string; role?: string; colorKey?: string };
+export function colorKeys(ds: { series: ColorSeries[]; variants?: { options: { series: ColorSeries[] }[] } }): string[] {
+  const keys: string[] = [];
+  for (const s of [...ds.series, ...(ds.variants?.options.flatMap((o) => o.series) ?? [])]) {
+    const k = s.colorKey ?? s.key;
+    if (s.role !== 'muted' && !keys.includes(k)) keys.push(k);
+  }
+  return keys;
+}
 
 /**
  * Regionala dataset – värden per kommun eller region och år (karta, src/components/RegionMap.tsx).

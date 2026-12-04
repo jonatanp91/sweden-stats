@@ -250,7 +250,7 @@ function expenseByArea(
     },
     extraSources: [gdp.source],
     fetchedAt,
-    chart: { type: 'stacked-area' as const, yFromZero: true, decimals: 2 },
+    chart: { type: 'stacked-bar' as const, yFromZero: true, decimals: 2 },
     notes: [
       `Utgiftsområdenas utgifter ${last}: ${mdkr(totals.get(last)!)} i löpande priser, ${lastPct.toLocaleString('sv-SE', { maximumFractionDigits: 1 })} % av BNP. Procent av BNP gör åren jämförbara trots inflation och ekonomisk tillväxt.`,
       'Bara statsbudgetens utgiftsområden. Riksgäldens nettoutlåning och kassamässig korrigering ingår inte, och inte heller skatter som förs vidare till kommuner, regioner och pensionssystemet (se statens budgetdiagram). Generella statsbidrag till kommuner och regioner ingår (utgiftsområde 25).',

@@ -142,6 +142,13 @@ Sidan genereras automatiskt och visas som "Planerad" tills den har dataset. Sakn
 ## Diagramtyper
 
 `chart.type` i datasetet: `line`, `area` (en serie, tonad yta), `bar`, `stacked-bar`, `stacked-area`.
+**Val av typ (B-026, kontrolleras av `src/lib/chart-rules.test.ts`):** sammansättning över tid visas som
+`stacked-bar` för år/halvår/kvartal och `stacked-area` för månad/timme/dag; jämförelser mellan storheter som inte
+summerar (priser per kategori, import mot export, överskott per elområde) som `line`.
+**Varianter (B-026):** ett tidsseriedataset kan ha `variants` (t.ex. elområden): en meny ovanför diagrammet, `series`
+är standardvalet. Färgen följer serienyckeln (`colorKey` för alias), så samma kraftslag har samma färg i alla
+varianter – och i alla eldiagram används ordningen vatten, kärn, vind, sol, värme, övrigt. Högst 8 färgnycklar
+räknat över alla varianter (testas). Serier som bara är 0/null döljs i en vald variant.
 `frequency`: `year`, `halfyear` ("2014H2"), `quarter`, `month`, `day`, `hour` ("2026-11-20T13:00Z", UTC – visas i svensk
 tid, en axeletikett per dygn). Negativa värden i staplade diagram: använd `stacked-bar` (stackas per tecken).
 Serier kan ha `role: 'muted'` (nedtonad, t.ex. brusiga årsvärden bakom ett glidande medel).

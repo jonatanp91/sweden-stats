@@ -246,3 +246,24 @@ Sammanfattningen visas överst i körningen. Felmeddelanden visar nu den egentli
 **Konsekvens:** Statens budgetdata uppdateras inte automatiskt; den hämtas lokalt (`npm run fetch -- staten`).
 Statskontoret publicerar årsutfall ett par gånger per år, så det räcker att göra det då. Alternativ om det blir
 besvärligt: hämta samma uppgifter från ESV eller fråga Statskontoret om spärren.
+
+## B-026 Elområden i diagrammen och regel för diagramtyper (2026-12-04)
+
+Ägaren ville kunna välja elområde i "Installerad effekt", "Elproduktion per månad" och "Elproduktion timme för
+timme", och tyckte att liknande diagram visades ibland som staplar och ibland som staplade ytor.
+**Beslut:**
+- Tidsseriedataset kan ha `variants` (meny i `Chart.tsx`): "Hela Sverige" (standard) eller SE1–SE4. Källor:
+  TAB4063 per elområde (effekt), TAB78 (månadsproduktion per elområde, från 2021 – TAB5644 för hela Sverige har ingen
+  uppdelning och börjar 2017), eSett per elområde (timdata). Kontroller: elområdena summerar till riket (TAB4063,
+  TAB78 mot TAB5644) och kraftslagen till områdets total. Känd avvikelse i TAB4063: värmekraft 2015 är 7 551 MW för
+  riket men 7 751 MW summerat över områdena – godtas som exakt det undantaget och redovisas i noterna.
+- Färg följer serienyckeln (inte positionen), och alla eldiagram använder samma ordning: vattenkraft (blå),
+  kärnkraft (orange), vindkraft (grön), solkraft (gul), värmekraft (rosa), övrigt. "Värmekraft" per elområde (TAB78,
+  ej uppdelad) får samma färg som "Värmekraft, förnybar" (`colorKey`).
+- Regel för diagramtyper: sammansättning över tid = staplade staplar för år/halvår/kvartal, staplad yta för
+  månad/timme/dag. Linjer för jämförelser som inte summerar. Ändrat: energi-slutlig-sektor, skatter-staten-utgifter
+  och skatter-skattekvot (årsdata) från staplad yta till staplar. `skatter-staten-utgifter` kunde inte hämtas om
+  (Statskontoret, B-025) – diagramtypen ändrades i hämtaren och i den genererade filen.
+- Regeln och gränsen på 8 färger (över alla varianter) kontrolleras av `src/lib/chart-rules.test.ts`.
+**Konsekvens:** Elsidan blir större (cirka 1,2 MB okomprimerad HTML, cirka 92 kB komprimerad) eftersom timdatan per
+elområde bäddas in. Blir det för tungt kan varianterna läggas i `public/data/` och hämtas när de väljs.

@@ -8,17 +8,18 @@ import type { Fetcher } from '../lib/fetcher.ts';
 import { now } from '../lib/fetcher.ts';
 import { esettUrl, ESETT_LICENSE, fetchEsett, findSpikes, SE_AREAS, toHourly } from '../lib/esett.ts';
 import { formatPeriod } from '../../src/lib/format.ts';
+import { ELOMRADEN } from '../lib/elomraden.ts';
 
 const DAYS = 14;
 const HOURS = DAYS * 24;
 
 /** eSetts produktionsfält → serier. Ordning = staplingsordning nerifrån. Summan ska vara fältet total. */
 const TYPES = [
-  { key: 'karn', label: 'Kärnkraft', fields: ['nuclear'] },
   { key: 'vatten', label: 'Vattenkraft', fields: ['hydro'] },
+  { key: 'karn', label: 'Kärnkraft', fields: ['nuclear'] },
   { key: 'vind', label: 'Vindkraft', fields: ['wind', 'windOffshore'] },
-  { key: 'varme', label: 'Värmekraft', fields: ['thermal'] },
   { key: 'sol', label: 'Solkraft', fields: ['solar'] },
+  { key: 'varme', label: 'Värmekraft', fields: ['thermal'] },
   { key: 'ovrigt', label: 'Övrigt (inkl. energilager)', fields: ['other', 'energyStorage'] },
 ];
 const AREAS = Object.keys(SE_AREAS) as (keyof typeof SE_AREAS)[];
@@ -122,10 +123,23 @@ export const elTimvis: Fetcher = {
         chart: { type: 'stacked-area', yFromZero: true },
         notes: [
           ...common,
-          'Summa av elområdena SE1–SE4. Kontroll: kraftslagen summerar till eSetts total för varje område och timme.',
+          'Hela Sverige = summan av elområdena SE1–SE4; välj ett elområde i menyn. Kontroll: kraftslagen summerar till eSetts total för varje område och timme.',
           'Övrigt omfattar ospecificerad produktion och energilager (t.ex. batterier).',
           ...excludedNote,
         ],
+        variants: {
+          label: 'Område',
+          defaultLabel: 'Hela Sverige',
+          options: ELOMRADEN.map((e) => ({
+            key: e.key,
+            label: e.label,
+            series: TYPES.map((t) => ({
+              key: t.key,
+              label: t.label,
+              points: hours.map((h) => ({ t: h, v: badProd.get(e.key)!.has(h) ? null : r(fieldSum(e.key, t.fields, h)) })),
+            })),
+          })),
+        },
         series: TYPES.map((t) => ({
           key: t.key,
           label: t.label,

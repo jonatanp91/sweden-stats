@@ -294,6 +294,13 @@ p {
   margin-bottom: 12px;
 }
 
+.chart__variant-note {
+  margin: 0;
+  padding-bottom: 6px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
 .viz-controls label {
   display: flex;
   flex-direction: column;

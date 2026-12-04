@@ -203,7 +203,7 @@ export const energi: Fetcher = {
           updated: fin.data.updated,
         },
         fetchedAt,
-        chart: { type: 'stacked-area', yFromZero: true, decimals: 1 },
+        chart: { type: 'stacked-bar', yFromZero: true, decimals: 1 },
         notes: [
           'Kontroll: sektorerna summerar till källans total för varje år.',
           'Utrikes sjöfart och luftfart (bunkring) ingår inte.',
