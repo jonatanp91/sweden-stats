@@ -7,11 +7,11 @@
     "org": "eSett",
     "name": "eSett Open Data – produktion per elområde och kraftslag (EXP16)",
     "url": "https://opendata.esett.com/production",
-    "apiUrl": "https://api.opendata.esett.com/EXP16/Volumes?start=2026-11-17T00:00:00.000Z&end=2026-12-04T21:19:35.999Z&mba=10Y1001A1001A44P",
+    "apiUrl": "https://api.opendata.esett.com/EXP16/Volumes?start=2026-11-17T00:00:00.000Z&end=2026-12-04T21:37:27.206Z&mba=10Y1001A1001A44P",
     "license": "Öppna data enligt eSetts användarvillkor (offentliga, ingen behörighet krävs; ingen namngiven licens)"
   },
   "extraSources": [],
-  "fetchedAt": "2026-12-04T21:19:41.408Z",
+  "fetchedAt": "2026-12-04T21:37:31.258Z",
   "notes": [
     "Avräknad energi per timme (summa av fyra kvartsvärden) för de senaste 14 hela dygnen när datan hämtades. MWh per timme motsvarar medeleffekten i MW.",
     "Tidsaxeln visar svensk tid.",
