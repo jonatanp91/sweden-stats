@@ -9,7 +9,7 @@ import { BarChart, LineChart } from 'echarts/charts';
 import { DataZoomComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import { SVGRenderer } from 'echarts/renderers';
 import type { EChartsCoreOption } from 'echarts/core';
-import type { Dataset } from '../lib/types';
+import { colorKeys as allColorKeys, type Dataset } from '../lib/types';
 import { alignSeries, isStacked, periodAxis } from '../lib/series';
 import { axisFormatter, formatHourDate, formatNumber, formatPeriod, stockholmHour } from '../lib/format';
 import { autoHideTooltip, textWidth, tooltipStyle, useCoarsePointer, useTheme, type Theme } from './chart-shared';
@@ -56,7 +56,14 @@ function legendExtraHeight(ds: Dataset, width: number): number {
   return width > 0 && width < 560 ? Math.max(0, gridTop(ds, width) - 76) : 0;
 }
 
-function buildOption(ds: Dataset, axis: string[], theme: Theme, width: number, coarse = false): EChartsCoreOption {
+function buildOption(
+  ds: Dataset,
+  axis: string[],
+  theme: Theme,
+  width: number,
+  coarse = false,
+  colorKeys: string[] = allColorKeys(ds),
+): EChartsCoreOption {
   const { type } = ds.chart;
   const stacked = isStacked(ds);
   const bar = type === 'bar' || type === 'stacked-bar';
@@ -67,9 +74,9 @@ function buildOption(ds: Dataset, axis: string[], theme: Theme, width: number, c
   const isMonthly = ds.frequency === 'month';
   const isHourly = ds.frequency === 'hour';
 
-  // Kategoriska färger tilldelas i fast ordning efter seriens position (aldrig cyklat).
-  let colorIndex = 0;
-  const colors = ds.series.map((s) => (s.role === 'muted' ? theme.muted : theme.series[colorIndex++ % 8]!));
+  // Kategoriska färger i fast ordning efter serienyckel (aldrig cyklat): samma kraftslag får samma färg i alla
+  // varianter (t.ex. elområden), även om en variant saknar någon serie.
+  const colors = ds.series.map((s) => (s.role === 'muted' ? theme.muted : theme.series[Math.max(0, colorKeys.indexOf(s.colorKey ?? s.key)) % 8]!));
   const lastIndex = ds.series.length - 1;
 
   const series = ds.series.map((s, i) => {
@@ -253,7 +260,17 @@ function toCsv(ds: Dataset, axis: string[]): string {
   return `﻿${meta}\n${header}\n${lines.join('\n')}\n`;
 }
 
-export default function Chart({ dataset, height = 360 }: { dataset: Dataset; height?: number }) {
+export default function Chart({ dataset: base, height = 360 }: { dataset: Dataset; height?: number }) {
+  // Vald variant (t.ex. elområde); '' = standardvalet. Resten av komponenten arbetar mot `dataset`.
+  const [variantKey, setVariantKey] = useState('');
+  const variant = base.variants?.options.find((o) => o.key === variantKey);
+  // I en variant döljs serier utan något värde skilt från noll (t.ex. kärnkraft i SE1), så att legenden bara visar
+  // det som ritas. Färgerna påverkas inte – de följer serienyckeln.
+  const dataset = useMemo(
+    () => (variant ? { ...base, series: variant.series.filter((s) => s.points.some((p) => p.v)) } : base),
+    [base, variant],
+  );
+  const keys = useMemo(() => allColorKeys(base), [base]);
   const ref = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
   const theme = useTheme();
@@ -270,7 +287,7 @@ export default function Chart({ dataset, height = 360 }: { dataset: Dataset; hei
     chartRef.current = chart;
     // Rita om när bredden ändrar layouten (smal skärm eller antal legendrader)
     const layoutKey = (w: number) => `${w < 560}|${legendRows(dataset.series.map((s) => s.label), w)}`;
-    const render = () => chart.setOption(buildOption(dataset, axis, theme, ref.current!.clientWidth, coarse), true);
+    const render = () => chart.setOption(buildOption(dataset, axis, theme, ref.current!.clientWidth, coarse, keys), true);
     render();
     let lastKey = layoutKey(ref.current.clientWidth);
     setWidth(ref.current.clientWidth);
@@ -290,7 +307,7 @@ export default function Chart({ dataset, height = 360 }: { dataset: Dataset; hei
       ro.disconnect();
       unhide();
     };
-  }, [dataset, axis, theme, coarse]);
+  }, [dataset, axis, theme, coarse, keys]);
 
   useEffect(() => () => chartRef.current?.dispose(), []);
 
@@ -298,7 +315,7 @@ export default function Chart({ dataset, height = 360 }: { dataset: Dataset; hei
     const blob = new Blob([toCsv(dataset, axis)], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `${dataset.id}.csv`;
+    a.download = `${dataset.id}${variant ? `-${variant.key}` : ''}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -314,6 +331,22 @@ export default function Chart({ dataset, height = 360 }: { dataset: Dataset; hei
 
   return (
     <div className="chart">
+      {base.variants && (
+        <div className="viz-controls">
+          <label>
+            {base.variants.label}
+            <select value={variantKey} onChange={(e) => setVariantKey(e.target.value)}>
+              <option value="">{base.variants.defaultLabel}</option>
+              {base.variants.options.map((o) => (
+                <option key={o.key} value={o.key}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {variant?.note && <p className="chart__variant-note">{variant.note}</p>}
+        </div>
+      )}
       <div
         ref={ref}
         style={{ height: chartHeight, width: '100%', touchAction: coarse ? 'pan-y' : undefined }}
@@ -332,7 +365,8 @@ export default function Chart({ dataset, height = 360 }: { dataset: Dataset; hei
         <div className="chart__table">
           <table>
             <caption className="visually-hidden">
-              {dataset.title} ({dataset.unit})
+              {dataset.title}
+              {variant ? `, ${variant.label}` : ''} ({dataset.unit})
             </caption>
             <thead>
               <tr>

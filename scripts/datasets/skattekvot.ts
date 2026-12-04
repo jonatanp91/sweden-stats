@@ -67,7 +67,7 @@ export const skattekvot: Fetcher = {
           updated: data.updated,
         },
         fetchedAt: now(),
-        chart: { type: 'stacked-area', yFromZero: true, decimals: 1 },
+        chart: { type: 'stacked-bar', yFromZero: true, decimals: 1 },
         notes: [
           'Skattekvoten = obligatoriska skatter och avgifter enligt nationalräkenskaperna (ENS 2010) delat med BNP till marknadspris. Kommunalskatt, arbetsgivaravgifter och egenavgifter ingår – till skillnad från statsbudgetens skatteinkomster, som bara avser staten.',
           'SCB anger andelen av BNP för totalen; andelen per skattetyp är beräknad här som skattetypens belopp (mnkr, löpande priser) delat med BNP. Summan stämmer med SCB:s skattekvot.',

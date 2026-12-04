@@ -232,3 +232,38 @@ Timdatan (eSett) blir inaktuell om ingen hämtar den, och andra källor uppdater
 - Misslyckas en hämtare (t.ex. en källa som är nere) sparas övrig data, men körningen markeras som misslyckad.
 **Konsekvens:** Kräver att arbetsflöden får skriva till repot och att `main` saknar regler som stoppar direkta pushar
 från GitHub Actions. GitHub kan stänga av schemalagda arbetsflöden i repon utan aktivitet under 60 dagar.
+
+## B-025 Nätverksfel i den schemalagda uppdateringen är varningar (2026-11-29)
+
+De två första körningarna av "Uppdatera data" blev röda trots att alla källor utom en fungerade: `staten`
+(Statskontoret) gick inte att nå. Statskontorets server bryter anslutningen under TLS-handskakningen
+(`ECONNRESET`/`UND_ERR_CONNECT_TIMEOUT`) både från GitHub Actions och från Claude Code-molnmiljön, men fungerar från
+ägarens dator. Sannolikt spärrar servern trafik från molntjänster eller utländska adresser (inte bekräftat).
+**Beslut:** `fetch-all.ts` skriver en rapport (`FETCH_REPORT`) som skiljer nätverksfel (`isNetworkError()` i
+`scripts/lib/http.ts`: anslutning, DNS, timeout, 5xx/429) från övriga fel. Nätverksfel ger en varning i körningen –
+den tidigare datan ligger kvar – medan datafel (summakontroller, oväntat format, 4xx) gör körningen röd.
+Sammanfattningen visas överst i körningen. Felmeddelanden visar nu den egentliga orsaken (`cause`).
+**Konsekvens:** Statens budgetdata uppdateras inte automatiskt; den hämtas lokalt (`npm run fetch -- staten`).
+Statskontoret publicerar årsutfall ett par gånger per år, så det räcker att göra det då. Alternativ om det blir
+besvärligt: hämta samma uppgifter från ESV eller fråga Statskontoret om spärren.
+
+## B-026 Elområden i diagrammen och regel för diagramtyper (2026-12-04)
+
+Ägaren ville kunna välja elområde i "Installerad effekt", "Elproduktion per månad" och "Elproduktion timme för
+timme", och tyckte att liknande diagram visades ibland som staplar och ibland som staplade ytor.
+**Beslut:**
+- Tidsseriedataset kan ha `variants` (meny i `Chart.tsx`): "Hela Sverige" (standard) eller SE1–SE4. Källor:
+  TAB4063 per elområde (effekt), TAB78 (månadsproduktion per elområde, från 2021 – TAB5644 för hela Sverige har ingen
+  uppdelning och börjar 2017), eSett per elområde (timdata). Kontroller: elområdena summerar till riket (TAB4063,
+  TAB78 mot TAB5644) och kraftslagen till områdets total. Känd avvikelse i TAB4063: värmekraft 2015 är 7 551 MW för
+  riket men 7 751 MW summerat över områdena – godtas som exakt det undantaget och redovisas i noterna.
+- Färg följer serienyckeln (inte positionen), och alla eldiagram använder samma ordning: vattenkraft (blå),
+  kärnkraft (orange), vindkraft (grön), solkraft (gul), värmekraft (rosa), övrigt. "Värmekraft" per elområde (TAB78,
+  ej uppdelad) får samma färg som "Värmekraft, förnybar" (`colorKey`).
+- Regel för diagramtyper: sammansättning över tid = staplade staplar för år/halvår/kvartal, staplad yta för
+  månad/timme/dag. Linjer för jämförelser som inte summerar. Ändrat: energi-slutlig-sektor, skatter-staten-utgifter
+  och skatter-skattekvot (årsdata) från staplad yta till staplar. `skatter-staten-utgifter` kunde inte hämtas om
+  (Statskontoret, B-025) – diagramtypen ändrades i hämtaren och i den genererade filen.
+- Regeln och gränsen på 8 färger (över alla varianter) kontrolleras av `src/lib/chart-rules.test.ts`.
+**Konsekvens:** Elsidan blir större (cirka 1,2 MB okomprimerad HTML, cirka 92 kB komprimerad) eftersom timdatan per
+elområde bäddas in. Blir det för tungt kan varianterna läggas i `public/data/` och hämtas när de väljs.

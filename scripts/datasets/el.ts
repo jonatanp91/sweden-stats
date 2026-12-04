@@ -1,15 +1,31 @@
 /**
  * El – produktion (Energimyndigheten/SCB, statistiken EN0105 och EN0108).
  * - TAB1010 "Eltillförsel i Sverige efter produktionsslag. År 1986–" → el-produktion-kraftslag (helår, lång historik)
- * - TAB5644 "Elproduktion efter produktionsslag. Månad 2017M01–" → el-produktion-manad
+ * - TAB5644 "Elproduktion efter produktionsslag. Månad 2017M01–" → el-produktion-manad (hela Sverige)
+ * - TAB78 "Elproduktion och elanvändning efter elområde. Månad 2021M01–" → el-produktion-manad, varianter per elområde
  */
 import type { Fetcher } from '../lib/fetcher.ts';
 import { now } from '../lib/fetcher.ts';
+import { checkAreasSumToTotal, ELOMRADEN } from '../lib/elomraden.ts';
 import { groupPeriods, type Group } from '../lib/groups.ts';
 import { fetchPxTable, jsonStatToRecords, normalizePeriod, scbProductUrl, SCB_LICENSE } from '../lib/pxweb.ts';
 
 const YEAR_TABLE = 'TAB1010';
 const MONTH_TABLE = 'TAB5644';
+const AREA_TABLE = 'TAB78';
+
+/**
+ * TAB78 per elområde. Nycklarna för vatten-, kärn-, vind- och solkraft är desamma som i TAB5644 (MONTH_TYPES) så
+ * att kraftslagen får samma färg; TAB78 delar inte värmekraften i förnybar/icke förnybar (egen nyckel).
+ */
+const AREA_TYPES: { code: string; key: string; label: string; colorKey?: string }[] = [
+  { code: 'Vattenkraft', key: 'Vattenkraft', label: 'Vattenkraft' },
+  { code: 'Kärnkraft', key: 'Karnkraft', label: 'Kärnkraft' },
+  { code: 'Vinkraft', key: 'Vindkraft', label: 'Vindkraft' },
+  { code: 'Solkraft', key: 'Solkraft', label: 'Solkraft' },
+  // Inte uppdelad per elområde – samma färg som "Värmekraft, förnybar" (den största delen) för hela Sverige
+  { code: 'Värmekraftverk', key: 'Varmekraft', label: 'Värmekraft', colorKey: 'VarmekrF' },
+];
 
 /** TAB1010, nettoproduktion. Ordning = staplingsordning nerifrån. Import ingår inte (det är inte produktion). */
 const YEAR_GROUPS: Group[] = [
@@ -22,14 +38,14 @@ const YEAR_GROUPS: Group[] = [
   { key: 'kondens', label: 'Kondenskraft och gasturbiner', codes: ['Kondens', 'Gast'] },
 ];
 
-/** TAB5644. Ordning = staplingsordning nerifrån (största först). */
+/** TAB5644. Ordning = staplingsordning nerifrån och färgordning, gemensam för alla eldiagram: vatten, kärn, vind, sol, värme. */
 const MONTH_TYPES: { code: string; label: string }[] = [
   { code: 'Vattenkraft', label: 'Vattenkraft' },
   { code: 'Karnkraft', label: 'Kärnkraft' },
   { code: 'Vindkraft', label: 'Vindkraft' },
+  { code: 'Solkraft', label: 'Solkraft' },
   { code: 'VarmekrF', label: 'Värmekraft, förnybar' },
   { code: 'VarmekrEjF', label: 'Värmekraft, ej förnybar' },
-  { code: 'Solkraft', label: 'Solkraft' },
 ];
 
 export const el: Fetcher = {
@@ -69,6 +85,35 @@ export const el: Fetcher = {
       months,
       mVal,
       { label: 'Elproduktion per månad', total: (m) => mVal('Total', m), tolerance: 0.01 },
+    );
+
+    // --- Månad per elområde sedan 2021 (TAB78) ---
+    const area = await fetchPxTable(AREA_TABLE, {
+      ProdAnv: ['Produktion', ...AREA_TYPES.map((t) => t.code)],
+      Elomrade: ELOMRADEN.map((e) => e.key),
+      ContentsCode: ['00000023'],
+      Tid: '*',
+    });
+    const aRecords = jsonStatToRecords(area.data);
+    const aMonths = [...new Set(aRecords.map((r) => r.codes.Tid!))].sort();
+    const aIndex = new Map(aRecords.map((r) => [`${r.codes.Elomrade}|${r.codes.ProdAnv}|${r.codes.Tid}`, r.value]));
+    const aVal = (se: string, code: string, m: string) => aIndex.get(`${se}|${code}|${m}`) ?? null;
+    for (const e of ELOMRADEN) {
+      // Kontroll: kraftslagen summerar till områdets produktion (varje kraftslag avrundat till hela GWh)
+      groupPeriods(
+        AREA_TYPES.map((t) => ({ key: t.key, label: t.label, codes: [t.code] })),
+        aMonths,
+        (code, m) => aVal(e.key, code, m),
+        { label: `Elproduktion ${e.key}`, total: (m) => aVal(e.key, 'Produktion', m), absolute: 3 },
+      );
+    }
+    // Kontroll: elområdena summerar till rikets produktion i TAB5644 för de månader båda tabellerna har
+    checkAreasSumToTotal(
+      'Elproduktion per elområde',
+      ['Produktion'],
+      aMonths.filter((m) => months.includes(m)),
+      (se, _k, m) => (se === null ? mVal('Total', m) : aVal(se, 'Produktion', m)),
+      4,
     );
 
     return [
@@ -129,7 +174,35 @@ export const el: Fetcher = {
         notes: [
           'De senaste månaderna kan vara preliminära och revideras av SCB.',
           'Vattenkraft inkluderar pumpkraft. Värmekraft omfattar kraftvärme, industriellt mottryck och kondenskraft.',
+          `Elområdena (menyn) kommer från SCB ${AREA_TABLE} och finns från 2021. Där är värmekraften inte uppdelad på förnybar och icke förnybar. Kontroll: kraftslagen summerar till områdets produktion och områdena till rikets produktion i ${MONTH_TABLE}.`,
         ],
+        extraSources: [
+          {
+            org: 'SCB',
+            producer: 'Energimyndigheten',
+            name: 'Elproduktion och elanvändning efter elområde. Månad 2021M01–',
+            url: scbProductUrl(area.data),
+            apiUrl: area.apiUrl,
+            tableId: AREA_TABLE,
+            license: SCB_LICENSE,
+            updated: area.data.updated,
+          },
+        ],
+        variants: {
+          label: 'Område',
+          defaultLabel: 'Hela Sverige',
+          options: ELOMRADEN.map((e) => ({
+            key: e.key,
+            label: e.label,
+            note: 'Per elområde finns data från 2021; värmekraften är inte uppdelad på förnybar och icke förnybar.',
+            series: AREA_TYPES.map((t) => ({
+              key: t.key,
+              label: t.label,
+              ...(t.colorKey ? { colorKey: t.colorKey } : {}),
+              points: aMonths.map((m) => ({ t: normalizePeriod(m), v: aVal(e.key, t.code, m) })),
+            })),
+          })),
+        },
         series: MONTH_TYPES.map((t) => ({
           key: t.code,
           label: t.label,

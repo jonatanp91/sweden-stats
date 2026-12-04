@@ -32,7 +32,7 @@
   "unit": "% av BNP",
   "frequency": "year",
   "chart": {
-    "type": "stacked-area",
+    "type": "stacked-bar",
     "yFromZero": true,
     "decimals": 2
   },

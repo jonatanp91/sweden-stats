@@ -2,9 +2,15 @@
  * Kör hämtare och skriver dataset till src/data/datasets/.
  *   npm run fetch:data            → alla hämtare
  *   npm run fetch -- el klimat    → bara angivna hämtare (namn eller dataset-id)
+ *
+ * Med miljövariabeln FETCH_REPORT=<fil> skrivs en JSON-rapport över misslyckade hämtare, uppdelade på
+ * nätverksfel (källan gick inte att nå – den gamla datan ligger kvar) och övriga fel (t.ex. en summakontroll som
+ * stoppade). Den schemalagda uppdateringen (.github/workflows/data-update.yml) använder rapporten.
  */
+import { writeFileSync } from 'node:fs';
 import { fetchers } from './datasets/index.ts';
 import { trustExtraIntermediates } from './lib/certs.ts';
+import { isNetworkError } from './lib/http.ts';
 import {
   writeCalculatorDataset,
   writeDataset,
@@ -27,6 +33,7 @@ if (selected.length === 0) {
 }
 
 let failed = 0;
+const report: { name: string; message: string; network: boolean }[] = [];
 for (const f of selected) {
   const start = Date.now();
   try {
@@ -53,7 +60,11 @@ for (const f of selected) {
     console.log(`  ${f.name} klar på ${((Date.now() - start) / 1000).toFixed(1)} s`);
   } catch (e) {
     failed++;
-    console.error(`✗ ${f.name}: ${e instanceof Error ? e.message : String(e)}`);
+    // "fetch failed" säger inget i sig – den egentliga orsaken (DNS, timeout, TLS …) ligger i `cause`
+    const cause = e instanceof Error && e.cause ? ` (orsak: ${e.cause instanceof Error ? `${(e.cause as Error & { code?: string }).code ?? ''} ${e.cause.message}`.trim() : String(e.cause)})` : '';
+    console.error(`✗ ${f.name}: ${e instanceof Error ? e.message : String(e)}${cause}`);
+    report.push({ name: f.name, message: `${e instanceof Error ? e.message : String(e)}${cause}`, network: isNetworkError(e) });
   }
 }
+if (process.env.FETCH_REPORT) writeFileSync(process.env.FETCH_REPORT, JSON.stringify({ failed: report }, null, 2));
 process.exit(failed ? 1 : 0);

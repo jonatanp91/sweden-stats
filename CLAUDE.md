@@ -142,6 +142,13 @@ Sidan genereras automatiskt och visas som "Planerad" tills den har dataset. Sakn
 ## Diagramtyper
 
 `chart.type` i datasetet: `line`, `area` (en serie, tonad yta), `bar`, `stacked-bar`, `stacked-area`.
+**Val av typ (B-026, kontrolleras av `src/lib/chart-rules.test.ts`):** sammansättning över tid visas som
+`stacked-bar` för år/halvår/kvartal och `stacked-area` för månad/timme/dag; jämförelser mellan storheter som inte
+summerar (priser per kategori, import mot export, överskott per elområde) som `line`.
+**Varianter (B-026):** ett tidsseriedataset kan ha `variants` (t.ex. elområden): en meny ovanför diagrammet, `series`
+är standardvalet. Färgen följer serienyckeln (`colorKey` för alias), så samma kraftslag har samma färg i alla
+varianter – och i alla eldiagram används ordningen vatten, kärn, vind, sol, värme, övrigt. Högst 8 färgnycklar
+räknat över alla varianter (testas). Serier som bara är 0/null döljs i en vald variant.
 `frequency`: `year`, `halfyear` ("2014H2"), `quarter`, `month`, `day`, `hour` ("2026-11-20T13:00Z", UTC – visas i svensk
 tid, en axeletikett per dygn). Negativa värden i staplade diagram: använd `stacked-bar` (stackas per tecken).
 Serier kan ha `role: 'muted'` (nedtonad, t.ex. brusiga årsvärden bakom ett glidande medel).
@@ -194,6 +201,8 @@ skattetabeller. Hämtaren läser flödesdataseten, så `skatter` och `staten` m�
 **Schemalagd datauppdatering:** `.github/workflows/data-update.yml` kör `npm run fetch:data` varje dygn 06:17 UTC (och
 manuellt under Actions → "Uppdatera data" → Run workflow), återställer filer där bara `fetchedAt` ändrats
 (`scripts/keep-changed-data.mjs`), kör tester/typkontroll/bygge, checkar in på `main` och startar publiceringen.
-Misslyckas en hämtare sparas resten men körningen blir röd (B-024). "Hämtad" = senaste hämtning som gav ändrad data.
+Går en källa inte att nå (nätverksfel) ligger den gamla datan kvar och körningen får en varning; andra fel gör den
+röd (B-024, B-025). "Hämtad" = senaste hämtning som gav ändrad data. **Statskontoret** (`staten`) går inte att nå från
+molnservrar (GitHub Actions, Claude Code-molnet) – kör `npm run fetch -- staten` lokalt och checka in.
 
 **Nästa steg (förslag):** andel förnybar energi (EU:s metod; finns inte hos Energimyndigheten), valresultat, BNP/inflation (SCB/Riksbanken), kommunernas skulder och investeringar per invånare, kalkylatorn för fler inkomstår och för pensionärer (66+).

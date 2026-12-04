@@ -13,7 +13,7 @@
     "updated": "2026-11-18T08:00:00Z"
   },
   "extraSources": [],
-  "fetchedAt": "2026-11-29T18:54:29.319Z",
+  "fetchedAt": "2026-12-04T21:17:46.345Z",
   "notes": [
     "Kontroll: sektorerna summerar till källans total för varje år.",
     "Utrikes sjöfart och luftfart (bunkring) ingår inte.",
@@ -24,7 +24,7 @@
   "unit": "TWh",
   "frequency": "year",
   "chart": {
-    "type": "stacked-area",
+    "type": "stacked-bar",
     "yFromZero": true,
     "decimals": 1
   },

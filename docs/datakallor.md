@@ -28,10 +28,10 @@ källa eller upptäcker en egenhet.
 | TAB5644 | Elproduktion per produktionsslag, månad 2017– (EN0108) | `Produktionsslag`: `Total`, `Vattenkraft`, `Karnkraft`, `Vindkraft`, `VarmekrF`, `VarmekrEjF`, `Solkraft`; `ContentsCode=000004DF` (GWh) | el-produktion-manad |
 | TAB1010 | Eltillförsel per produktionsslag, år 1986– (EN0105) | `Prodslag`: `Tot` (inkl. import), `Imp`, `Vattenkraft`, `Pumpkraft`, `Karnkraft`, `Kraftvf`, `Kraftvi`, `Vind` (från 1993), `sol` (från 2011), `Kondens`, `Gast`; `ContentsCode` `EN0105A4` netto (GWh). Kontroll: kraftslagen = `Tot` − `Imp` | el-produktion-kraftslag |
 | TAB991 | Elanvändning per användningsområde (SNI 2007), år 2008– | `AnvOmrade`: 44 poster; `64` summa slutlig förbrukning exkl. förluster, `65` inkl. förluster och statistisk differens, `Exp` export (ingår ej). Vatten/avlopp/avfall redovisas som `31`–`32` eller `33`–`34` beroende på år. `ContentsCode=EN0105B1` (GWh). Kontroll mot `64` och `65` | el-anvandning |
-| TAB78 | Elproduktion och elanvändning per elområde, månad 2021– | `ProdAnv`: `Produktion`, `Användning` (inkl. förluster); `Elomrade` `SE1`–`SE4`; `ContentsCode=00000023` (GWh). Användningen är modellbaserad enligt SCB | el-omraden |
+| TAB78 | Elproduktion och elanvändning per elområde, månad 2021– | `ProdAnv`: `Produktion`, `Användning` (inkl. förluster), kraftslag `Vattenkraft`, `Vinkraft` (sic), `Solkraft`, `Kärnkraft`, `Värmekraftverk`; `Elomrade` `SE1`–`SE4`; `ContentsCode=00000023` (GWh). Användningen är modellbaserad enligt SCB. Områdena summerar exakt till TAB5644:s total | el-omraden, el-produktion-manad (elområden) |
 | TAB5930 | Bruttoöverföring av el till och från andra länder, månad 2019– | `Land`: `totimp`, `totexp`, `Import<Land>`/`Export<Land>` för Norge, Danmark, Finland, Litauen, Tyskland, Polen; `ContentsCode=000005J8` (GWh). Länderna avrundade till hela GWh → summan kan avvika ≤ 3 GWh från totalen | el-handel-* |
 | TAB4310 | Priser på el för hushåll, halvår 2014H2– | `Kategorikwh` `DA`–`DE` (förbrukarkategori); `ContentsCode` `000006WO` handel, `000006WP` nät, `0000070Q` elskatt, `000006WR` moms, `000006WS` totalpris (öre/kWh). Delarna summerar till totalpriset (±0,05 öre) | el-pris-* |
-| TAB4063 | Installerad effekt, bruttoproduktion och antal anläggningar per elområde, år 2015– | `Elomrade` `00` riket, `SE1`–`SE4`; `Kraftslag` `Vattenkraft`, `Vind`, `sol`, `Karnkraft`, `Konv` (förnybar/icke förnybar saknas för riket); `ContentsCode` `000006HP` effekt (MW) | el-effekt |
+| TAB4063 | Installerad effekt, bruttoproduktion och antal anläggningar per elområde, år 2015– | `Elomrade` `00` riket, `SE1`–`SE4`; `Kraftslag` `Vattenkraft`, `Vind`, `sol`, `Karnkraft`, `Konv` (förnybar/icke förnybar saknas för riket); `ContentsCode` `000006HP` effekt (MW). Känd avvikelse: `Konv` 2015 är 7 551 för riket men 7 751 summerat över SE1–SE4 | el-effekt (inkl. elområden) |
 | TAB2017 | Kommunala skattesatser 2000– per kommun/län | `Region` (4 siffror = kommun, 2 = län, 00 = riket); `ContentsCode` `OE0101D1` total, `D2` kommun, `D3` region. Procent | skatter-kommuner |
 | TAB2015 | Kommunalskatteuppgifter, riket 1930– | `ContentsCode` `OE0101F1` total, `F2` kommun, `F3` region, `F4` församling | skatter-kommunalskatt-riket |
 | TAB6777 | Resultaträkning för kommuner 1998–, tkr | `Resultatraknposter` 010, 022, 030, 035, 040, 050, 060, 072, 080, 120 (kostnader negativa) | skatter-kommuner, skatter-kommun-flode |
@@ -89,6 +89,9 @@ Andra långa serier: 98210 Stockholm-Observatoriekullen (1756–2024, fortsätte
   kommuner (`scripts/lib/geo.ts`). `outputFormat=application/json&srsName=EPSG:4326` ger GeoJSON i lon/lat (~50 MB).
 
 ## Statskontoret – statsbudgetens utfall (öppna data, CC0)
+
+> **Går inte att nå från molnservrar** (GitHub Actions, Claude Code-molnet): servern bryter anslutningen under
+> TLS-handskakningen. Hämta lokalt med `npm run fetch -- staten` och checka in. Se `docs/beslut.md` B-025.
 
 - Sida: https://www.statskontoret.se/analys-och-statistik/oppna-data/arsutfall/ (även Månadsutfall och
   Realekonomisk fördelning under `/analys-och-statistik/oppna-data/`).
