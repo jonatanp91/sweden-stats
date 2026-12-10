@@ -11,10 +11,10 @@
     "apiUrl": "https://statistikdatabasen.scb.se/api/v2/tables/TAB5930/data?lang=sv&outputFormat=json-stat2&valueCodes[Land]=*&valueCodes[ContentsCode]=000005J8&valueCodes[Tid]=*",
     "tableId": "TAB5930",
     "license": "CC0 1.0 (SCB öppna data)",
-    "updated": "2026-11-12T07:00:00Z"
+    "updated": "2026-12-10T07:00:00Z"
   },
   "extraSources": [],
-  "fetchedAt": "2026-11-29T18:56:49.396Z",
+  "fetchedAt": "2026-12-10T23:02:19.640Z",
   "notes": [
     "De senaste månaderna kan vara preliminära och revideras.",
     "Import och export inkluderar transitering genom Sverige (t.ex. el från Norge som går vidare till Finland); slingkraft är exkluderad."
@@ -101,8 +101,8 @@
         {"t":"2024-08","v":3693},
         {"t":"2024-09","v":2763},
         {"t":"2024-10","v":3309},
-        {"t":"2024-11","v":3420},
-        {"t":"2024-12","v":3793},
+        {"t":"2024-11","v":3415},
+        {"t":"2024-12","v":3787},
         {"t":"2025-01","v":3460},
         {"t":"2025-02","v":3145},
         {"t":"2025-03","v":3973},
@@ -123,7 +123,8 @@
         {"t":"2026-06","v":2022},
         {"t":"2026-07","v":2506},
         {"t":"2026-08","v":2417},
-        {"t":"2026-09","v":2324}
+        {"t":"2026-09","v":2324},
+        {"t":"2026-10","v":2557}
       ]
     },
     {
@@ -222,7 +223,8 @@
         {"t":"2026-06","v":820},
         {"t":"2026-07","v":559},
         {"t":"2026-08","v":317},
-        {"t":"2026-09","v":394}
+        {"t":"2026-09","v":394},
+        {"t":"2026-10","v":334}
       ]
     }
   ]

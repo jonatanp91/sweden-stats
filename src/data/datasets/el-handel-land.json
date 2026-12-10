@@ -11,10 +11,10 @@
     "apiUrl": "https://statistikdatabasen.scb.se/api/v2/tables/TAB5930/data?lang=sv&outputFormat=json-stat2&valueCodes[Land]=*&valueCodes[ContentsCode]=000005J8&valueCodes[Tid]=*",
     "tableId": "TAB5930",
     "license": "CC0 1.0 (SCB öppna data)",
-    "updated": "2026-11-12T07:00:00Z"
+    "updated": "2026-12-10T07:00:00Z"
   },
   "extraSources": [],
-  "fetchedAt": "2026-11-29T18:56:49.396Z",
+  "fetchedAt": "2026-12-10T23:02:19.640Z",
   "notes": [
     "Export minus import, summerat över årets tolv månader. Innevarande år visas först när alla månader finns.",
     "Staplarna summerar till Sveriges totala nettoexport (negativa delar räknas av).",

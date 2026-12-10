@@ -11,10 +11,10 @@
     "apiUrl": "https://statistikdatabasen.scb.se/api/v2/tables/TAB78/data?lang=sv&outputFormat=json-stat2&valueCodes[ProdAnv]=Produktion,Anv%C3%A4ndning&valueCodes[Elomrade]=SE1,SE2,SE3,SE4&valueCodes[ContentsCode]=00000023&valueCodes[Tid]=*",
     "tableId": "TAB78",
     "license": "CC0 1.0 (SCB öppna data)",
-    "updated": "2026-11-12T07:00:00Z"
+    "updated": "2026-12-10T07:00:00Z"
   },
   "extraSources": [],
-  "fetchedAt": "2026-11-29T18:36:30.076Z",
+  "fetchedAt": "2026-12-10T23:02:18.101Z",
   "notes": [
     "Nettoproduktion minus användning (inkl. förluster), summerat över årets tolv månader. Positivt = överskott, negativt = underskott.",
     "Innevarande år visas först när alla tolv månader finns.",
