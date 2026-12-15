@@ -10,10 +10,10 @@
     "apiUrl": "https://statistikdatabasen.scb.se/api/v2/tables/TAB2015/data?lang=sv&outputFormat=json-stat2&valueCodes[ContentsCode]=OE0101F1,OE0101F2,OE0101F3&valueCodes[Tid]=*",
     "tableId": "TAB2015",
     "license": "CC0 1.0 (SCB öppna data)",
-    "updated": "2025-12-15T07:00:00Z"
+    "updated": "2026-12-14T07:00:00Z"
   },
   "extraSources": [],
-  "fetchedAt": "2026-11-27T15:16:41.140Z",
+  "fetchedAt": "2026-12-15T02:05:21.073Z",
   "notes": [
     "Medelskattesatsen är vägd med skatteunderlaget i respektive kommun.",
     "Skatteväxlingar mellan kommuner och regioner (t.ex. när ansvar för kollektivtrafik eller hemsjukvård flyttats) syns som hopp i delserierna utan att totalen ändras."
@@ -127,7 +127,8 @@
         {"t":"2023","v":32.24},
         {"t":"2024","v":32.37},
         {"t":"2025","v":32.41},
-        {"t":"2026","v":32.38}
+        {"t":"2026","v":32.38},
+        {"t":"2027","v":32.4}
       ]
     },
     {
@@ -230,7 +231,8 @@
         {"t":"2023","v":20.67},
         {"t":"2024","v":20.7},
         {"t":"2025","v":20.71},
-        {"t":"2026","v":20.69}
+        {"t":"2026","v":20.69},
+        {"t":"2027","v":20.69}
       ]
     },
     {
@@ -333,7 +335,8 @@
         {"t":"2023","v":11.57},
         {"t":"2024","v":11.67},
         {"t":"2025","v":11.69},
-        {"t":"2026","v":11.69}
+        {"t":"2026","v":11.69},
+        {"t":"2027","v":11.71}
       ]
     }
   ]
