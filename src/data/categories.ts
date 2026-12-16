@@ -67,11 +67,9 @@ export const categories: Category[] = [
     slug: 'el',
     name: 'El',
     description: 'Elproduktion per kraftslag, elanvändning och elområden.',
-    // Ordning: produktion (lång sikt → timme) → användning och elområden → handel → effekt → priser
+    // Ordning: produktion (ett diagram, valbar tidsupplösning) → användning och elområden → handel → effekt → priser
     datasets: [
       'el-produktion-kraftslag',
-      'el-produktion-manad',
-      'el-timvis-produktion',
       'el-anvandning',
       'el-omraden',
       'el-timvis-omraden',

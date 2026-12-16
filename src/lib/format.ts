@@ -90,6 +90,8 @@ export function formatHourDate(t: string): string {
 }
 
 export function formatPeriod(t: string): string {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if (d) return `${Number(d[3])} ${MONTHS[Number(d[2]) - 1]} ${d[1]}`;
   if (HOUR_RE.test(t)) {
     const h = stockholmHour(t);
     return `${h.day} ${MONTHS[h.month - 1]} ${h.year} kl. ${String(h.hour).padStart(2, '0')}–${String((h.hour + 1) % 24).padStart(2, '0')}`;

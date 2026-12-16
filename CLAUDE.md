@@ -72,6 +72,7 @@ scripts/
   lib/energimyndigheten.ts Energimyndighetens PxWeb (API v1, POST) → JSON-stat2
   lib/certs.ts, certs/     extra mellancertifikat (Energimyndighetens server skickar inte hela kedjan, B-022)
   lib/esett.ts             eSett Open Data (kvartsvärden → timmar, bortsortering av uppenbart felaktiga kvartar)
+  lib/elomraden.ts         elområdenas etiketter + kontroll att elområdena summerar till riket
   lib/groups.ts            groupPeriods(): sammanslagning till ≤ 8 serier med summakontroll mot källans total
   lib/energibalans.ts      energibalans → Sankey-flöde (netto olja, nettoexport av el, förluster)
   lib/smhi.ts              SMHI metobs-klient (CSV) + årsmedel/glidande medel
@@ -149,6 +150,10 @@ summerar (priser per kategori, import mot export, överskott per elområde) som 
 är standardvalet. Färgen följer serienyckeln (`colorKey` för alias), så samma kraftslag har samma färg i alla
 varianter – och i alla eldiagram används ordningen vatten, kärn, vind, sol, värme, övrigt. Högst 8 färgnycklar
 räknat över alla varianter (testas). Serier som bara är 0/null döljs i en vald variant.
+**Tidsupplösningar (B-027):** `resolutions` ger en meny "Tidsupplösning" (t.ex. år/månad/dag/timme). Standardvalet är
+datasetets egna `series`/`variants` (inbäddat); övriga ligger i `public/<dataPath>` (`ResolutionDataSchema`) och hämtas
+när de väljs. Varje upplösning har egen `frequency`, `unit` och egna varianter. `colorKeys` på datasetet låser
+färgordningen över alla filer. Sådana diagram är alltid `stacked-area` (testas, även filerna under public/).
 `frequency`: `year`, `halfyear` ("2014H2"), `quarter`, `month`, `day`, `hour` ("2026-11-20T13:00Z", UTC – visas i svensk
 tid, en axeletikett per dygn). Negativa värden i staplade diagram: använd `stacked-bar` (stackas per tecken).
 Serier kan ha `role: 'muted'` (nedtonad, t.ex. brusiga årsvärden bakom ett glidande medel).
@@ -178,7 +183,7 @@ Från 1300 px diagrambredd skulle etiketterna ritas på en rad (`WIDE_PX`), men 
 | Klimat & väder | `klimat-temperatur-lund` | SMHI metobs param 22, station 53430 |
 | Utsläpp & miljö | `utslapp-vaxthusgaser-sektor` | SCB TAB4698 (Naturvårdsverket) |
 | Energi | `energi-balans` (Sankey), `energi-tillforsel`, `energi-slutlig-sektor` | Energimyndigheten EN0202_A, EN0202_1, EN0202_7 |
-| El | `el-produktion-kraftslag` (1986–), `el-produktion-manad`, `el-timvis-produktion`, `el-anvandning`, `el-omraden`, `el-timvis-omraden`, `el-handel-land`, `el-handel-manad`, `el-effekt`, `el-pris-hushall`, `el-pris-kategori` | SCB TAB1010, TAB5644, TAB991, TAB78, TAB5930, TAB4063, TAB4310 (Energimyndigheten); eSett Open Data (timdata) |
+| El | `el-produktion-kraftslag` (ett diagram: år/månad/dag/timme × Sverige/SE1–SE4), `el-anvandning`, `el-omraden`, `el-timvis-omraden`, `el-handel-land`, `el-handel-manad`, `el-effekt`, `el-pris-hushall`, `el-pris-kategori` | SCB TAB1010, TAB5644, TAB991, TAB78, TAB5930, TAB4063, TAB4310 (Energimyndigheten); eSett Open Data (timdata) |
 | Skatter & offentliga finanser | `skatter-kalkylator` (skattekalkylator), `skatter-kommuner` (karta), `skatter-kommun-flode`, `skatter-region-flode`, `skatter-staten-flode` (Sankey med nyckeltal och kr/inv), `skatter-staten-utgifter` (utgiftsområden i % av BNP), `skatter-skattekvot` (skattetryck per skattetyp), `skatter-statsskuld`, `skatter-skuld-bnp`, `skatter-kommunalskatt-riket` | SCB TAB2017, TAB2015, TAB6777, TAB4201, TAB4199, TAB6784, TAB4242, TAB6574, TAB4365, TAB6378 (Riksgälden), TAB5050, TAB121; Statskontoret årsutfall (statsbudgeten); Skatteverket (skattesatser, regler, skattetabeller); geometri SCB RegSO |
 | Övriga 10 kategorier | – (planerade, med idéer och källor) | – |
 

@@ -23,7 +23,8 @@ const { dataset, height } = Astro.props;
     <h2>{dataset.title}</h2>
     <p class="muted">
       {dataset.description}{' '}
-      {dataset.kind === 'timeseries' && <span class="unit">Enhet: {dataset.unit.replace(/\.$/, '')}.</span>}
+      {dataset.kind === 'timeseries' && !dataset.resolutions && <span class="unit">Enhet: {dataset.unit.replace(/\.$/, '')}.</span>}
+      {dataset.kind === 'timeseries' && dataset.resolutions && <span class="unit">Enheten följer vald tidsupplösning.</span>}
     </p>
   </header>
   {dataset.kind === 'timeseries' && <Chart client:visible dataset={dataset} height={height} />}
