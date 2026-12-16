@@ -63,15 +63,34 @@ const baseFields = {
   notes: z.array(z.string()).default([]),
 };
 
+/** halfyear: "2014H2"; day: "2026-11-20" (svenskt datum); hour: "2026-11-20T13:00Z" (UTC, visas i svensk tid). */
+export const FrequencySchema = z.enum(['year', 'halfyear', 'quarter', 'month', 'day', 'hour']);
+
+/** Alternativa uppsättningar serier (t.ex. elområden), valda i en meny ovanför diagrammet. */
+export const VariantsSchema = z.object({
+  /** Menyns rubrik, t.ex. "Område". */
+  label: z.string(),
+  defaultLabel: z.string(),
+  options: z
+    .array(
+      z.object({
+        key: z.string(),
+        label: z.string(),
+        series: z.array(SeriesSchema).min(1),
+        /** Visas under menyn när varianten är vald, t.ex. kortare period än standardvalet. */
+        note: z.string().optional(),
+      }),
+    )
+    .min(1),
+});
+
 /** Tidsserier – linje-, yt- och stapeldiagram (src/components/Chart.tsx). */
 export const DatasetSchema = z.object({
   ...baseFields,
   kind: z.literal('timeseries').default('timeseries'),
   /** Enhet för värdena, t.ex. "personer", "kt CO₂-ekv.", "°C", "GWh". */
   unit: z.string(),
-  /** halfyear: perioder som "2014H2" (SCB:s halvårsstatistik, t.ex. elpriser). */
-  /** hour: perioder som "2026-11-20T13:00Z" (UTC, visas i svensk tid). */
-  frequency: z.enum(['year', 'halfyear', 'quarter', 'month', 'day', 'hour']),
+  frequency: FrequencySchema,
   /** Visningsinställningar – data och presentation hålls ihop men kan skrivas över per sida. */
   chart: z.object({
     type: ChartTypeSchema,
@@ -85,30 +104,57 @@ export const DatasetSchema = z.object({
    * Alternativa uppsättningar serier som användaren kan välja mellan i en meny, t.ex. elområden. `series` ovan är
    * standardvalet (`defaultLabel`, t.ex. "Hela Sverige"). Samma serienyckel får samma färg i alla varianter.
    */
-  variants: z
+  variants: VariantsSchema.optional(),
+  /**
+   * Tidsupplösningar som användaren kan välja mellan (t.ex. år, månad, dag, timme). Standardvalet är datasetets
+   * egna `frequency`/`series`/`variants` (inbäddat i sidan); övriga ligger i `public/<dataPath>` (ResolutionData)
+   * och hämtas först när de väljs, så att sidan inte blir tung. Se docs/beslut.md B-027.
+   */
+  resolutions: z
     .object({
-      /** Menyns rubrik, t.ex. "Område". */
+      /** Menyns rubrik, t.ex. "Tidsupplösning". */
       label: z.string(),
       defaultLabel: z.string(),
+      /** Visas under menyn när standardvalet är valt. */
+      defaultNote: z.string().optional(),
       options: z
         .array(
           z.object({
             key: z.string(),
             label: z.string(),
-            series: z.array(SeriesSchema).min(1),
-            /** Visas under menyn när varianten är vald, t.ex. kortare period än standardvalet. */
+            frequency: FrequencySchema,
+            unit: z.string(),
+            decimals: z.number().int().min(0).max(3).optional(),
+            /** Sökväg under public/, t.ex. "data/el-produktion-kraftslag/month.json". */
+            dataPath: z.string(),
             note: z.string().optional(),
           }),
         )
         .min(1),
     })
     .optional(),
+  /**
+   * Fast färgordning (serienycklar). Behövs när serierna finns i flera filer (tidsupplösningar), så att samma nyckel
+   * får samma färg oavsett vad som är laddat. Utan den räknas ordningen fram ur `series` och `variants`.
+   */
+  colorKeys: z.array(z.string()).max(8).optional(),
 });
+
+/** Innehållet i en tidsupplösnings fil (`resolutions.options[].dataPath`). */
+export const ResolutionDataSchema = z.object({
+  series: z.array(SeriesSchema).min(1),
+  variants: VariantsSchema.optional(),
+});
+export type ResolutionData = z.infer<typeof ResolutionDataSchema>;
 
 /** Serienycklar i färgordning för ett dataset med varianter (standardvalet först). Högst 8 får förekomma. */
 type ColorSeries = { key: string; role?: string; colorKey?: string };
-export function colorKeys(ds: { series: ColorSeries[]; variants?: { options: { series: ColorSeries[] }[] } }): string[] {
-  const keys: string[] = [];
+export function colorKeys(ds: {
+  series: ColorSeries[];
+  variants?: { options: { series: ColorSeries[] }[] };
+  colorKeys?: string[];
+}): string[] {
+  const keys: string[] = [...(ds.colorKeys ?? [])];
   for (const s of [...ds.series, ...(ds.variants?.options.flatMap((o) => o.series) ?? [])]) {
     const k = s.colorKey ?? s.key;
     if (s.role !== 'muted' && !keys.includes(k)) keys.push(k);

@@ -9,10 +9,11 @@ import { BarChart, LineChart } from 'echarts/charts';
 import { DataZoomComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import { SVGRenderer } from 'echarts/renderers';
 import type { EChartsCoreOption } from 'echarts/core';
-import { colorKeys as allColorKeys, type Dataset } from '../lib/types';
+import { colorKeys as allColorKeys, type Dataset, type ResolutionData } from '../lib/types';
+import { url } from '../lib/url';
 import { alignSeries, isStacked, periodAxis } from '../lib/series';
 import { axisFormatter, formatHourDate, formatNumber, formatPeriod, stockholmHour } from '../lib/format';
-import { autoHideTooltip, textWidth, tooltipStyle, useCoarsePointer, useTheme, type Theme } from './chart-shared';
+import { autoHideTooltip, fetchJson, textWidth, tooltipStyle, useCoarsePointer, useTheme, type Theme } from './chart-shared';
 
 echarts.use([LineChart, BarChart, GridComponent, TooltipComponent, LegendComponent, DataZoomComponent, SVGRenderer]);
 
@@ -73,6 +74,7 @@ function buildOption(
   const long = axis.length > 60;
   const isMonthly = ds.frequency === 'month';
   const isHourly = ds.frequency === 'hour';
+  const isDaily = ds.frequency === 'day';
 
   // Kategoriska färger i fast ordning efter serienyckel (aldrig cyklat): samma kraftslag får samma färg i alla
   // varianter (t.ex. elområden), även om en variant saknar någon serie.
@@ -205,8 +207,11 @@ function buildOption(
         color: theme.axisLabel,
         fontSize: 12,
         hideOverlap: true,
-        formatter: (t: string) => (isMonthly ? t.slice(0, 4) : isHourly ? formatHourDate(t) : formatPeriod(t)),
+        formatter: (t: string) =>
+          isMonthly ? t.slice(0, 4) : isHourly ? formatHourDate(t) : isDaily ? formatPeriod(t.slice(0, 7)) : formatPeriod(t),
         ...(isMonthly ? { interval: (_i: number, t: string) => t.endsWith('-01') } : {}),
+        // Dagdata: en etikett per månad (den första)
+        ...(isDaily ? { interval: (_i: number, t: string) => t.endsWith('-01') } : {}),
         // Timdata: en etikett per dygn (midnatt svensk tid)
         ...(isHourly ? { interval: (_i: number, t: string) => stockholmHour(t).hour === 0 } : {}),
       },
@@ -261,16 +266,52 @@ function toCsv(ds: Dataset, axis: string[]): string {
 }
 
 export default function Chart({ dataset: base, height = 360 }: { dataset: Dataset; height?: number }) {
+  // Vald tidsupplösning ('' = datasetets egen, inbäddad) – övriga hämtas från public/ första gången de väljs
+  const [resKey, setResKey] = useState('');
+  const [loaded, setLoaded] = useState<Record<string, ResolutionData>>({});
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const resolution = base.resolutions?.options.find((o) => o.key === resKey);
+  useEffect(() => {
+    if (!resolution || loaded[resolution.key]) return;
+    let alive = true;
+    setLoadError(null);
+    fetchJson<ResolutionData>(url(resolution.dataPath))
+      .then((d) => alive && setLoaded((c) => ({ ...c, [resolution.key]: d })))
+      .catch((e) => alive && setLoadError(String(e)));
+    return () => {
+      alive = false;
+    };
+  }, [resolution, loaded]);
+  const loading = Boolean(resolution && !loaded[resolution.key]);
+  // Vyn för vald upplösning. Medan en upplösning hämtas visas den föregående vyn.
+  const lastView = useRef<Dataset>(base);
+  const view = useMemo(() => {
+    if (!resolution) return base;
+    const d = loaded[resolution.key];
+    if (!d) return lastView.current;
+    return {
+      ...base,
+      frequency: resolution.frequency,
+      unit: resolution.unit,
+      chart: { ...base.chart, decimals: resolution.decimals ?? base.chart.decimals },
+      series: d.series,
+      variants: d.variants,
+    };
+  }, [base, resolution, loaded]);
+  lastView.current = view;
+
   // Vald variant (t.ex. elområde); '' = standardvalet. Resten av komponenten arbetar mot `dataset`.
   const [variantKey, setVariantKey] = useState('');
-  const variant = base.variants?.options.find((o) => o.key === variantKey);
+  const variant = view.variants?.options.find((o) => o.key === variantKey);
   // I en variant döljs serier utan något värde skilt från noll (t.ex. kärnkraft i SE1), så att legenden bara visar
   // det som ritas. Färgerna påverkas inte – de följer serienyckeln.
   const dataset = useMemo(
-    () => (variant ? { ...base, series: variant.series.filter((s) => s.points.some((p) => p.v)) } : base),
-    [base, variant],
+    () => (variant ? { ...view, series: variant.series.filter((s) => s.points.some((p) => p.v)) } : view),
+    [view, variant],
   );
-  const keys = useMemo(() => allColorKeys(base), [base]);
+  const keys = useMemo(() => allColorKeys(view), [view]);
+  // Elområdets not ersätter upplösningens (som beskriver hela Sverige) när ett område är valt
+  const note = variant?.note ?? (resolution ? resolution.note : base.resolutions?.defaultNote) ?? '';
   const ref = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
   const theme = useTheme();
@@ -315,7 +356,7 @@ export default function Chart({ dataset: base, height = 360 }: { dataset: Datase
     const blob = new Blob([toCsv(dataset, axis)], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `${dataset.id}${variant ? `-${variant.key}` : ''}.csv`;
+    a.download = `${dataset.id}${resolution ? `-${resolution.key}` : ''}${variant ? `-${variant.key}` : ''}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -331,20 +372,41 @@ export default function Chart({ dataset: base, height = 360 }: { dataset: Datase
 
   return (
     <div className="chart">
-      {base.variants && (
+      {(base.resolutions || view.variants) && (
         <div className="viz-controls">
-          <label>
-            {base.variants.label}
-            <select value={variantKey} onChange={(e) => setVariantKey(e.target.value)}>
-              <option value="">{base.variants.defaultLabel}</option>
-              {base.variants.options.map((o) => (
-                <option key={o.key} value={o.key}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {variant?.note && <p className="chart__variant-note">{variant.note}</p>}
+          {base.resolutions && (
+            <label>
+              {base.resolutions.label}
+              <select value={resKey} onChange={(e) => setResKey(e.target.value)}>
+                <option value="">{base.resolutions.defaultLabel}</option>
+                {base.resolutions.options.map((o) => (
+                  <option key={o.key} value={o.key}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {view.variants && (
+            <label>
+              {view.variants.label}
+              <select value={variant ? variantKey : ''} onChange={(e) => setVariantKey(e.target.value)}>
+                <option value="">{view.variants.defaultLabel}</option>
+                {view.variants.options.map((o) => (
+                  <option key={o.key} value={o.key}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {(note || base.resolutions) && (
+            <p className="chart__variant-note">
+              {base.resolutions && <strong>Enhet: {dataset.unit}. </strong>}
+              {loading ? 'Hämtar data …' : note}
+              {loadError && ` Kunde inte hämta data: ${loadError}`}
+            </p>
+          )}
         </div>
       )}
       <div

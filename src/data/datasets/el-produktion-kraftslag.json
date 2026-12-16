@@ -1,7 +1,7 @@
 {
   "id": "el-produktion-kraftslag",
-  "title": "Elproduktion per kraftslag sedan 1986",
-  "description": "Sveriges nettoproduktion av el per år, fördelad på kraftslag.",
+  "title": "Elproduktion per kraftslag",
+  "description": "Sveriges elproduktion per kraftslag. Välj tidsupplösning – år, månad, dag eller timme – och hela Sverige eller ett elområde.",
   "category": "el",
   "source": {
     "org": "SCB",
@@ -13,114 +13,746 @@
     "license": "CC0 1.0 (SCB öppna data)",
     "updated": "2026-10-08T06:00:00Z"
   },
-  "extraSources": [],
-  "fetchedAt": "2026-12-04T21:19:32.810Z",
+  "extraSources": [
+    {
+      "org": "SCB",
+      "producer": "Energimyndigheten",
+      "name": "Elproduktion efter produktionsslag. Månad 2017M01–",
+      "url": "https://www.scb.se/EN0108/",
+      "apiUrl": "https://statistikdatabasen.scb.se/api/v2/tables/TAB5644/data?lang=sv&outputFormat=json-stat2&valueCodes[Produktionsslag]=Total,Vattenkraft,Karnkraft,Vindkraft,Solkraft,VarmekrF,VarmekrEjF&valueCodes[ContentsCode]=000004DF&valueCodes[Tid]=*",
+      "tableId": "TAB5644",
+      "license": "CC0 1.0 (SCB öppna data)",
+      "updated": "2026-12-10T07:00:00Z"
+    },
+    {
+      "org": "SCB",
+      "producer": "Energimyndigheten",
+      "name": "Elproduktion och elanvändning efter elområde. Månad 2021M01–",
+      "url": "https://www.scb.se/EN0108/",
+      "apiUrl": "https://statistikdatabasen.scb.se/api/v2/tables/TAB78/data?lang=sv&outputFormat=json-stat2&valueCodes[ProdAnv]=Produktion,Vattenkraft,K%C3%A4rnkraft,Vinkraft,Solkraft,V%C3%A4rmekraftverk&valueCodes[Elomrade]=SE1,SE2,SE3,SE4&valueCodes[ContentsCode]=00000023&valueCodes[Tid]=*",
+      "tableId": "TAB78",
+      "license": "CC0 1.0 (SCB öppna data)",
+      "updated": "2026-12-10T07:00:00Z"
+    },
+    {
+      "org": "eSett",
+      "name": "eSett Open Data – produktion per elområde och kraftslag (EXP16)",
+      "url": "https://opendata.esett.com/production",
+      "apiUrl": "https://api.opendata.esett.com/EXP16/Volumes?start=2025-12-12T00:00:00.000Z&end=2026-12-16T20:53:17.169Z&mba=10Y1001A1001A44P",
+      "license": "Öppna data enligt eSetts användarvillkor (offentliga, ingen behörighet krävs; ingen namngiven licens)"
+    }
+  ],
+  "fetchedAt": "2026-12-16T20:53:14.866Z",
   "notes": [
-    "Nettoproduktion (efter kraftverkens egenanvändning), omräknad från GWh till TWh. Import ingår inte.",
-    "Vattenkraft inkluderar pumpkraft (nettot av pumpkraft är litet och kan vara negativt).",
-    "Kontroll: kraftslagen summerar till källans totala tillförsel minus import för varje år.",
-    "Vindkraft redovisas i källan från 1993 och solkraft från 2011; tidigare år saknar uppgift.",
-    "Solkraft skattas av SCB/Energimyndigheten utifrån nätbolagens uppgifter och inkluderar beräknad egenanvänd produktion."
+    "Nettoproduktion per kraftslag. Välj tidsupplösning och område i menyerna; diagrammet ser likadant ut i alla lägen.",
+    "År: hela Sverige från SCB TAB1010 (1986–) – kraftslagen summerar till total tillförsel minus import för varje år. Värmekraft = kraftvärme, industriellt mottryck, kondenskraft och gasturbiner. Vindkraft redovisas från 1993 och solkraft från 2011. Elområden: SCB TAB78 summerat över årets tolv månader.",
+    "Månad: hela Sverige från SCB TAB5644 (2017–); elområden från SCB TAB78 (2021–). Kontroll: kraftslagen summerar till områdets produktion och områdena till rikets.",
+    "Dag och timme: eSett (avräkningsdata, kvartsvärden summerade till timmar och svenska kalenderdygn). Hela Sverige = summan av SE1–SE4. Kontroll: kraftslagen summerar till eSetts total för varje område och timme. Övrigt = ospecificerad produktion och energilager.",
+    "Hämtaren sorterar bort timmar med uppenbart felaktiga kvartsvärden; vid den senaste hämtningen fanns inga. En timme sorteras bort när en kvart är mer än tre gånger större eller mindre än både kvarten före och kvarten efter; eSett kan rätta sådana fel i efterhand.",
+    "eSetts avräknade produktion (dag/timme) ligger 3,6–6,1 % lägre än SCB:s månadsstatistik de månader båda täcker (2026-01–2026-10). Källorna mäter inte exakt samma sak, så nivåerna i dag- och timvyn är inte direkt jämförbara med år och månad.",
+    "Vattenkraft inkluderar pumpkraft. De senaste månaderna kan vara preliminära.",
+    "Dag- och timdata uppdateras automatiskt en gång per dygn."
   ],
   "kind": "timeseries",
   "unit": "TWh",
   "frequency": "year",
   "chart": {
-    "type": "stacked-bar",
+    "type": "stacked-area",
     "yFromZero": true,
     "decimals": 1
   },
+  "variants": {
+    "label": "Område",
+    "defaultLabel": "Hela Sverige",
+    "options": [
+      {
+        "key": "SE1",
+        "label": "SE1 – Luleå",
+        "series": [
+          {
+            "key": "vatten",
+            "label": "Vattenkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 22.09
+              },
+              {
+                "t": "2022",
+                "v": 22.43
+              },
+              {
+                "t": "2023",
+                "v": 19.13
+              },
+              {
+                "t": "2024",
+                "v": 16.73
+              },
+              {
+                "t": "2025",
+                "v": 19.7
+              }
+            ]
+          },
+          {
+            "key": "karn",
+            "label": "Kärnkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 0
+              },
+              {
+                "t": "2022",
+                "v": 0
+              },
+              {
+                "t": "2023",
+                "v": 0
+              },
+              {
+                "t": "2024",
+                "v": 0
+              },
+              {
+                "t": "2025",
+                "v": 0
+              }
+            ]
+          },
+          {
+            "key": "vind",
+            "label": "Vindkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 4.62
+              },
+              {
+                "t": "2022",
+                "v": 5.51
+              },
+              {
+                "t": "2023",
+                "v": 5.68
+              },
+              {
+                "t": "2024",
+                "v": 7.44
+              },
+              {
+                "t": "2025",
+                "v": 6.54
+              }
+            ]
+          },
+          {
+            "key": "sol",
+            "label": "Solkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 0.01
+              },
+              {
+                "t": "2022",
+                "v": 0.02
+              },
+              {
+                "t": "2023",
+                "v": 0.01
+              },
+              {
+                "t": "2024",
+                "v": 0.02
+              },
+              {
+                "t": "2025",
+                "v": 0.03
+              }
+            ]
+          },
+          {
+            "key": "varme",
+            "label": "Värmekraft",
+            "colorKey": "varme_f",
+            "points": [
+              {
+                "t": "2021",
+                "v": 1.32
+              },
+              {
+                "t": "2022",
+                "v": 1.01
+              },
+              {
+                "t": "2023",
+                "v": 1
+              },
+              {
+                "t": "2024",
+                "v": 0.77
+              },
+              {
+                "t": "2025",
+                "v": 0.7
+              }
+            ]
+          }
+        ],
+        "note": "Per elområde finns helår från 2021 (SCB TAB78)."
+      },
+      {
+        "key": "SE2",
+        "label": "SE2 – Sundsvall",
+        "series": [
+          {
+            "key": "vatten",
+            "label": "Vattenkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 38.82
+              },
+              {
+                "t": "2022",
+                "v": 38.57
+              },
+              {
+                "t": "2023",
+                "v": 33.2
+              },
+              {
+                "t": "2024",
+                "v": 34.62
+              },
+              {
+                "t": "2025",
+                "v": 37.1
+              }
+            ]
+          },
+          {
+            "key": "karn",
+            "label": "Kärnkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 0
+              },
+              {
+                "t": "2022",
+                "v": 0
+              },
+              {
+                "t": "2023",
+                "v": 0
+              },
+              {
+                "t": "2024",
+                "v": 0
+              },
+              {
+                "t": "2025",
+                "v": 0
+              }
+            ]
+          },
+          {
+            "key": "vind",
+            "label": "Vindkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 10.8
+              },
+              {
+                "t": "2022",
+                "v": 13.94
+              },
+              {
+                "t": "2023",
+                "v": 13.83
+              },
+              {
+                "t": "2024",
+                "v": 16.99
+              },
+              {
+                "t": "2025",
+                "v": 16.14
+              }
+            ]
+          },
+          {
+            "key": "sol",
+            "label": "Solkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 0.06
+              },
+              {
+                "t": "2022",
+                "v": 0.08
+              },
+              {
+                "t": "2023",
+                "v": 0.11
+              },
+              {
+                "t": "2024",
+                "v": 0.14
+              },
+              {
+                "t": "2025",
+                "v": 0.14
+              }
+            ]
+          },
+          {
+            "key": "varme",
+            "label": "Värmekraft",
+            "colorKey": "varme_f",
+            "points": [
+              {
+                "t": "2021",
+                "v": 2.78
+              },
+              {
+                "t": "2022",
+                "v": 2.67
+              },
+              {
+                "t": "2023",
+                "v": 2.74
+              },
+              {
+                "t": "2024",
+                "v": 2.51
+              },
+              {
+                "t": "2025",
+                "v": 2.24
+              }
+            ]
+          }
+        ],
+        "note": "Per elområde finns helår från 2021 (SCB TAB78)."
+      },
+      {
+        "key": "SE3",
+        "label": "SE3 – Stockholm",
+        "series": [
+          {
+            "key": "vatten",
+            "label": "Vattenkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 11.39
+              },
+              {
+                "t": "2022",
+                "v": 7.53
+              },
+              {
+                "t": "2023",
+                "v": 11.77
+              },
+              {
+                "t": "2024",
+                "v": 11.54
+              },
+              {
+                "t": "2025",
+                "v": 10.35
+              }
+            ]
+          },
+          {
+            "key": "karn",
+            "label": "Kärnkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 51.44
+              },
+              {
+                "t": "2022",
+                "v": 50.02
+              },
+              {
+                "t": "2023",
+                "v": 46.59
+              },
+              {
+                "t": "2024",
+                "v": 48.67
+              },
+              {
+                "t": "2025",
+                "v": 44.79
+              }
+            ]
+          },
+          {
+            "key": "vind",
+            "label": "Vindkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 8.04
+              },
+              {
+                "t": "2022",
+                "v": 8.68
+              },
+              {
+                "t": "2023",
+                "v": 9.1
+              },
+              {
+                "t": "2024",
+                "v": 10.45
+              },
+              {
+                "t": "2025",
+                "v": 10.78
+              }
+            ]
+          },
+          {
+            "key": "sol",
+            "label": "Solkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 0.74
+              },
+              {
+                "t": "2022",
+                "v": 1.22
+              },
+              {
+                "t": "2023",
+                "v": 1.91
+              },
+              {
+                "t": "2024",
+                "v": 2.61
+              },
+              {
+                "t": "2025",
+                "v": 2.94
+              }
+            ]
+          },
+          {
+            "key": "varme",
+            "label": "Värmekraft",
+            "colorKey": "varme_f",
+            "points": [
+              {
+                "t": "2021",
+                "v": 8.28
+              },
+              {
+                "t": "2022",
+                "v": 8.43
+              },
+              {
+                "t": "2023",
+                "v": 7.03
+              },
+              {
+                "t": "2024",
+                "v": 6.02
+              },
+              {
+                "t": "2025",
+                "v": 6.12
+              }
+            ]
+          }
+        ],
+        "note": "Per elområde finns helår från 2021 (SCB TAB78)."
+      },
+      {
+        "key": "SE4",
+        "label": "SE4 – Malmö",
+        "series": [
+          {
+            "key": "vatten",
+            "label": "Vattenkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 1.31
+              },
+              {
+                "t": "2022",
+                "v": 1.01
+              },
+              {
+                "t": "2023",
+                "v": 1.64
+              },
+              {
+                "t": "2024",
+                "v": 1.43
+              },
+              {
+                "t": "2025",
+                "v": 0.94
+              }
+            ]
+          },
+          {
+            "key": "karn",
+            "label": "Kärnkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 0
+              },
+              {
+                "t": "2022",
+                "v": 0
+              },
+              {
+                "t": "2023",
+                "v": 0
+              },
+              {
+                "t": "2024",
+                "v": 0
+              },
+              {
+                "t": "2025",
+                "v": 0
+              }
+            ]
+          },
+          {
+            "key": "vind",
+            "label": "Vindkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 4.02
+              },
+              {
+                "t": "2022",
+                "v": 4.93
+              },
+              {
+                "t": "2023",
+                "v": 5.63
+              },
+              {
+                "t": "2024",
+                "v": 5.86
+              },
+              {
+                "t": "2025",
+                "v": 5.51
+              }
+            ]
+          },
+          {
+            "key": "sol",
+            "label": "Solkraft",
+            "points": [
+              {
+                "t": "2021",
+                "v": 0.32
+              },
+              {
+                "t": "2022",
+                "v": 0.65
+              },
+              {
+                "t": "2023",
+                "v": 1.07
+              },
+              {
+                "t": "2024",
+                "v": 1.37
+              },
+              {
+                "t": "2025",
+                "v": 1.31
+              }
+            ]
+          },
+          {
+            "key": "varme",
+            "label": "Värmekraft",
+            "colorKey": "varme_f",
+            "points": [
+              {
+                "t": "2021",
+                "v": 2.95
+              },
+              {
+                "t": "2022",
+                "v": 3.18
+              },
+              {
+                "t": "2023",
+                "v": 2.72
+              },
+              {
+                "t": "2024",
+                "v": 2.47
+              },
+              {
+                "t": "2025",
+                "v": 2.57
+              }
+            ]
+          }
+        ],
+        "note": "Per elområde finns helår från 2021 (SCB TAB78)."
+      }
+    ]
+  },
+  "resolutions": {
+    "label": "Tidsupplösning",
+    "defaultLabel": "År",
+    "defaultNote": "Hela Sverige från 1986 (SCB TAB1010), elområden från 2021 (SCB TAB78). Värmekraften visas samlad.",
+    "options": [
+      {
+        "key": "month",
+        "label": "Månad",
+        "frequency": "month",
+        "unit": "GWh",
+        "decimals": 0,
+        "dataPath": "data/el-produktion-kraftslag/month.json",
+        "note": "Hela Sverige från 2017 (SCB TAB5644), med värmekraften uppdelad på förnybar och icke förnybar."
+      },
+      {
+        "key": "day",
+        "label": "Dag",
+        "frequency": "day",
+        "unit": "GWh",
+        "decimals": 2,
+        "dataPath": "data/el-produktion-kraftslag/day.json",
+        "note": "De senaste 365 dygnen (eSett, svenskt kalenderdygn)."
+      },
+      {
+        "key": "hour",
+        "label": "Timme",
+        "frequency": "hour",
+        "unit": "MWh per timme",
+        "decimals": 0,
+        "dataPath": "data/el-produktion-kraftslag/hour.json",
+        "note": "De senaste 14 dygnen (eSett, svensk tid). MWh per timme motsvarar medeleffekten i MW."
+      }
+    ]
+  },
+  "colorKeys": [
+    "vatten",
+    "karn",
+    "vind",
+    "sol",
+    "varme_f",
+    "varme_ejf",
+    "ovrigt"
+  ],
   "series": [
     {
       "key": "vatten",
       "label": "Vattenkraft",
       "points": [
-        {"t":"1986","v":59.9},
+        {"t":"1986","v":59.89},
         {"t":"1987","v":70.7},
-        {"t":"1988","v":68.8},
-        {"t":"1989","v":70.8},
-        {"t":"1990","v":71.4},
-        {"t":"1991","v":62.3},
+        {"t":"1988","v":68.76},
+        {"t":"1989","v":70.84},
+        {"t":"1990","v":71.45},
+        {"t":"1991","v":62.32},
         {"t":"1992","v":73.3},
-        {"t":"1993","v":73.6},
-        {"t":"1994","v":58.2},
-        {"t":"1995","v":67.2},
-        {"t":"1996","v":51.1},
-        {"t":"1997","v":68.2},
-        {"t":"1998","v":73.8},
-        {"t":"1999","v":70.9},
-        {"t":"2000","v":77.8},
-        {"t":"2001","v":78.4},
-        {"t":"2002","v":65.8},
-        {"t":"2003","v":53.1},
-        {"t":"2004","v":60.1},
-        {"t":"2005","v":72},
-        {"t":"2006","v":61.1},
-        {"t":"2007","v":65.6},
-        {"t":"2008","v":68.5},
-        {"t":"2009","v":64.9},
-        {"t":"2010","v":66.7},
-        {"t":"2011","v":66.6},
-        {"t":"2012","v":78.4},
-        {"t":"2013","v":60.9},
-        {"t":"2014","v":63.3},
-        {"t":"2015","v":74.8},
-        {"t":"2016","v":61.7},
-        {"t":"2017","v":64.6},
-        {"t":"2018","v":61.8},
-        {"t":"2019","v":65},
-        {"t":"2020","v":71.9},
-        {"t":"2021","v":73.4},
-        {"t":"2022","v":69.4},
-        {"t":"2023","v":65.8},
-        {"t":"2024","v":64.2},
-        {"t":"2025","v":66.9}
+        {"t":"1993","v":73.57},
+        {"t":"1994","v":58.22},
+        {"t":"1995","v":67.22},
+        {"t":"1996","v":51.09},
+        {"t":"1997","v":68.21},
+        {"t":"1998","v":73.83},
+        {"t":"1999","v":70.86},
+        {"t":"2000","v":77.85},
+        {"t":"2001","v":78.42},
+        {"t":"2002","v":65.81},
+        {"t":"2003","v":53.09},
+        {"t":"2004","v":60.09},
+        {"t":"2005","v":72.01},
+        {"t":"2006","v":61.12},
+        {"t":"2007","v":65.59},
+        {"t":"2008","v":68.55},
+        {"t":"2009","v":64.89},
+        {"t":"2010","v":66.73},
+        {"t":"2011","v":66.61},
+        {"t":"2012","v":78.41},
+        {"t":"2013","v":60.94},
+        {"t":"2014","v":63.33},
+        {"t":"2015","v":74.81},
+        {"t":"2016","v":61.71},
+        {"t":"2017","v":64.63},
+        {"t":"2018","v":61.82},
+        {"t":"2019","v":64.97},
+        {"t":"2020","v":71.93},
+        {"t":"2021","v":73.43},
+        {"t":"2022","v":69.41},
+        {"t":"2023","v":65.77},
+        {"t":"2024","v":64.21},
+        {"t":"2025","v":66.92}
       ]
     },
     {
       "key": "karn",
       "label": "Kärnkraft",
       "points": [
-        {"t":"1986","v":66.9},
-        {"t":"1987","v":64.3},
-        {"t":"1988","v":66.3},
-        {"t":"1989","v":62.7},
-        {"t":"1990","v":65.2},
-        {"t":"1991","v":73.5},
-        {"t":"1992","v":60.8},
-        {"t":"1993","v":58.8},
-        {"t":"1994","v":70.1},
-        {"t":"1995","v":67},
-        {"t":"1996","v":71.4},
-        {"t":"1997","v":66.9},
+        {"t":"1986","v":66.88},
+        {"t":"1987","v":64.34},
+        {"t":"1988","v":66.27},
+        {"t":"1989","v":62.69},
+        {"t":"1990","v":65.22},
+        {"t":"1991","v":73.48},
+        {"t":"1992","v":60.77},
+        {"t":"1993","v":58.76},
+        {"t":"1994","v":70.09},
+        {"t":"1995","v":66.98},
+        {"t":"1996","v":71.36},
+        {"t":"1997","v":66.91},
         {"t":"1998","v":70.5},
         {"t":"1999","v":70.2},
-        {"t":"2000","v":54.8},
-        {"t":"2001","v":69.2},
-        {"t":"2002","v":65.6},
-        {"t":"2003","v":65.5},
+        {"t":"2000","v":54.77},
+        {"t":"2001","v":69.21},
+        {"t":"2002","v":65.55},
+        {"t":"2003","v":65.45},
         {"t":"2004","v":75},
-        {"t":"2005","v":69.8},
-        {"t":"2006","v":65},
-        {"t":"2007","v":64.3},
-        {"t":"2008","v":61.3},
-        {"t":"2009","v":50},
-        {"t":"2010","v":55.6},
-        {"t":"2011","v":58},
-        {"t":"2012","v":61.4},
+        {"t":"2005","v":69.76},
+        {"t":"2006","v":64.98},
+        {"t":"2007","v":64.28},
+        {"t":"2008","v":61.27},
+        {"t":"2009","v":49.99},
+        {"t":"2010","v":55.63},
+        {"t":"2011","v":58.03},
+        {"t":"2012","v":61.39},
         {"t":"2013","v":63.6},
-        {"t":"2014","v":62.2},
-        {"t":"2015","v":54.3},
-        {"t":"2016","v":60.5},
-        {"t":"2017","v":63},
+        {"t":"2014","v":62.19},
+        {"t":"2015","v":54.35},
+        {"t":"2016","v":60.54},
+        {"t":"2017","v":63.01},
         {"t":"2018","v":65.8},
-        {"t":"2019","v":64.3},
-        {"t":"2020","v":47.3},
-        {"t":"2021","v":51},
-        {"t":"2022","v":50.1},
-        {"t":"2023","v":46.6},
-        {"t":"2024","v":48.7},
-        {"t":"2025","v":44.8}
+        {"t":"2019","v":64.33},
+        {"t":"2020","v":47.26},
+        {"t":"2021","v":50.99},
+        {"t":"2022","v":50.06},
+        {"t":"2023","v":46.62},
+        {"t":"2024","v":48.67},
+        {"t":"2025","v":44.79}
       ]
     },
     {
@@ -134,39 +766,39 @@
         {"t":"1990","v":null},
         {"t":"1991","v":null},
         {"t":"1992","v":null},
-        {"t":"1993","v":0.1},
-        {"t":"1994","v":0.1},
-        {"t":"1995","v":0.1},
-        {"t":"1996","v":0.1},
+        {"t":"1993","v":0.05},
+        {"t":"1994","v":0.08},
+        {"t":"1995","v":0.11},
+        {"t":"1996","v":0.14},
         {"t":"1997","v":0.2},
-        {"t":"1998","v":0.3},
-        {"t":"1999","v":0.4},
-        {"t":"2000","v":0.5},
-        {"t":"2001","v":0.5},
-        {"t":"2002","v":0.6},
-        {"t":"2003","v":0.7},
-        {"t":"2004","v":0.9},
-        {"t":"2005","v":0.9},
-        {"t":"2006","v":1},
-        {"t":"2007","v":1.4},
+        {"t":"1998","v":0.31},
+        {"t":"1999","v":0.36},
+        {"t":"2000","v":0.46},
+        {"t":"2001","v":0.48},
+        {"t":"2002","v":0.61},
+        {"t":"2003","v":0.68},
+        {"t":"2004","v":0.85},
+        {"t":"2005","v":0.95},
+        {"t":"2006","v":0.99},
+        {"t":"2007","v":1.43},
         {"t":"2008","v":2},
-        {"t":"2009","v":2.5},
+        {"t":"2009","v":2.49},
         {"t":"2010","v":3.5},
         {"t":"2011","v":6.1},
-        {"t":"2012","v":7.2},
-        {"t":"2013","v":9.8},
-        {"t":"2014","v":11.2},
-        {"t":"2015","v":16.3},
-        {"t":"2016","v":15.5},
-        {"t":"2017","v":17.6},
-        {"t":"2018","v":16.6},
-        {"t":"2019","v":19.8},
-        {"t":"2020","v":27.5},
-        {"t":"2021","v":27.1},
-        {"t":"2022","v":33.1},
-        {"t":"2023","v":34.1},
-        {"t":"2024","v":40.4},
-        {"t":"2025","v":39}
+        {"t":"2012","v":7.17},
+        {"t":"2013","v":9.84},
+        {"t":"2014","v":11.23},
+        {"t":"2015","v":16.27},
+        {"t":"2016","v":15.48},
+        {"t":"2017","v":17.61},
+        {"t":"2018","v":16.62},
+        {"t":"2019","v":19.85},
+        {"t":"2020","v":27.53},
+        {"t":"2021","v":27.11},
+        {"t":"2022","v":33.09},
+        {"t":"2023","v":34.08},
+        {"t":"2024","v":40.42},
+        {"t":"2025","v":38.97}
       ]
     },
     {
@@ -198,159 +830,68 @@
         {"t":"2008","v":null},
         {"t":"2009","v":null},
         {"t":"2010","v":null},
-        {"t":"2011","v":0},
-        {"t":"2012","v":0},
-        {"t":"2013","v":0},
-        {"t":"2014","v":0},
+        {"t":"2011","v":0.01},
+        {"t":"2012","v":0.02},
+        {"t":"2013","v":0.04},
+        {"t":"2014","v":0.05},
         {"t":"2015","v":0.1},
-        {"t":"2016","v":0.1},
-        {"t":"2017","v":0.2},
-        {"t":"2018","v":0.4},
-        {"t":"2019","v":0.7},
-        {"t":"2020","v":1},
-        {"t":"2021","v":1.5},
-        {"t":"2022","v":2},
+        {"t":"2016","v":0.14},
+        {"t":"2017","v":0.23},
+        {"t":"2018","v":0.39},
+        {"t":"2019","v":0.66},
+        {"t":"2020","v":1.03},
+        {"t":"2021","v":1.51},
+        {"t":"2022","v":1.96},
         {"t":"2023","v":3.1},
-        {"t":"2024","v":4.1},
-        {"t":"2025","v":4.4}
+        {"t":"2024","v":4.15},
+        {"t":"2025","v":4.43}
       ]
     },
     {
-      "key": "kraftvarme",
-      "label": "Kraftvärme (fjärrvärme)",
+      "key": "varme",
+      "label": "Värmekraft",
+      "colorKey": "varme_f",
       "points": [
-        {"t":"1986","v":3.4},
-        {"t":"1987","v":3.2},
-        {"t":"1988","v":2.8},
-        {"t":"1989","v":2.2},
-        {"t":"1990","v":2.2},
-        {"t":"1991","v":3.4},
-        {"t":"1992","v":4},
-        {"t":"1993","v":4.8},
-        {"t":"1994","v":5.2},
-        {"t":"1995","v":5.5},
-        {"t":"1996","v":6.3},
-        {"t":"1997","v":5.3},
-        {"t":"1998","v":5.7},
-        {"t":"1999","v":5.2},
-        {"t":"2000","v":4.4},
-        {"t":"2001","v":5.1},
-        {"t":"2002","v":5.7},
-        {"t":"2003","v":6.7},
-        {"t":"2004","v":7.4},
-        {"t":"2005","v":6.7},
-        {"t":"2006","v":7.2},
-        {"t":"2007","v":7.3},
-        {"t":"2008","v":7.4},
-        {"t":"2009","v":9.5},
-        {"t":"2010","v":12.3},
-        {"t":"2011","v":10.2},
-        {"t":"2012","v":9},
-        {"t":"2013","v":8.8},
-        {"t":"2014","v":7.2},
-        {"t":"2015","v":7.6},
-        {"t":"2016","v":8.8},
-        {"t":"2017","v":8.7},
-        {"t":"2018","v":8.8},
-        {"t":"2019","v":8.9},
-        {"t":"2020","v":6.5},
-        {"t":"2021","v":8.5},
-        {"t":"2022","v":8.3},
-        {"t":"2023","v":7.1},
-        {"t":"2024","v":5.8},
-        {"t":"2025","v":5.7}
-      ]
-    },
-    {
-      "key": "mottryck",
-      "label": "Industriellt mottryck",
-      "points": [
-        {"t":"1986","v":2.8},
-        {"t":"1987","v":2.8},
-        {"t":"1988","v":2.9},
-        {"t":"1989","v":2.8},
-        {"t":"1990","v":2.6},
-        {"t":"1991","v":2.9},
-        {"t":"1992","v":3.1},
-        {"t":"1993","v":3.5},
-        {"t":"1994","v":3.8},
-        {"t":"1995","v":3.8},
-        {"t":"1996","v":4},
-        {"t":"1997","v":4.2},
-        {"t":"1998","v":4},
-        {"t":"1999","v":3.9},
-        {"t":"2000","v":4.2},
-        {"t":"2001","v":3.9},
-        {"t":"2002","v":4.6},
-        {"t":"2003","v":4.6},
-        {"t":"2004","v":4.6},
-        {"t":"2005","v":4.8},
-        {"t":"2006","v":5.1},
-        {"t":"2007","v":5.7},
-        {"t":"2008","v":6.1},
-        {"t":"2009","v":5.9},
-        {"t":"2010","v":6.2},
-        {"t":"2011","v":5.8},
-        {"t":"2012","v":6.1},
-        {"t":"2013","v":5.6},
-        {"t":"2014","v":5.6},
-        {"t":"2015","v":5.6},
-        {"t":"2016","v":5.5},
-        {"t":"2017","v":6},
-        {"t":"2018","v":5.9},
-        {"t":"2019","v":6.7},
-        {"t":"2020","v":6.4},
-        {"t":"2021","v":6.7},
-        {"t":"2022","v":6.8},
-        {"t":"2023","v":6.3},
-        {"t":"2024","v":5.8},
-        {"t":"2025","v":5.8}
-      ]
-    },
-    {
-      "key": "kondens",
-      "label": "Kondenskraft och gasturbiner",
-      "points": [
-        {"t":"1986","v":0.7},
-        {"t":"1987","v":0.5},
-        {"t":"1988","v":0.4},
-        {"t":"1989","v":0.3},
-        {"t":"1990","v":0.2},
-        {"t":"1991","v":0.3},
-        {"t":"1992","v":0.6},
-        {"t":"1993","v":0.5},
-        {"t":"1994","v":1},
-        {"t":"1995","v":0.5},
-        {"t":"1996","v":3.6},
-        {"t":"1997","v":0.4},
-        {"t":"1998","v":0.2},
-        {"t":"1999","v":0.2},
-        {"t":"2000","v":0.3},
-        {"t":"2001","v":0.5},
-        {"t":"2002","v":1.1},
-        {"t":"2003","v":2},
-        {"t":"2004","v":0.9},
-        {"t":"2005","v":0.7},
-        {"t":"2006","v":0.8},
-        {"t":"2007","v":0.5},
-        {"t":"2008","v":0.7},
-        {"t":"2009","v":0.5},
-        {"t":"2010","v":0.5},
-        {"t":"2011","v":0.8},
-        {"t":"2012","v":0.3},
-        {"t":"2013","v":0.3},
-        {"t":"2014","v":0.4},
-        {"t":"2015","v":0.2},
-        {"t":"2016","v":0.3},
-        {"t":"2017","v":0.3},
-        {"t":"2018","v":0.3},
-        {"t":"2019","v":0.2},
-        {"t":"2020","v":0.3},
-        {"t":"2021","v":0.4},
-        {"t":"2022","v":0.5},
-        {"t":"2023","v":0.2},
-        {"t":"2024","v":0.2},
-        {"t":"2025","v":0.3}
+        {"t":"1986","v":6.91},
+        {"t":"1987","v":6.48},
+        {"t":"1988","v":6.07},
+        {"t":"1989","v":5.32},
+        {"t":"1990","v":5.04},
+        {"t":"1991","v":6.68},
+        {"t":"1992","v":7.71},
+        {"t":"1993","v":8.83},
+        {"t":"1994","v":10.01},
+        {"t":"1995","v":9.82},
+        {"t":"1996","v":13.92},
+        {"t":"1997","v":9.9},
+        {"t":"1998","v":9.91},
+        {"t":"1999","v":9.35},
+        {"t":"2000","v":8.8},
+        {"t":"2001","v":9.52},
+        {"t":"2002","v":11.27},
+        {"t":"2003","v":13.32},
+        {"t":"2004","v":12.89},
+        {"t":"2005","v":12.26},
+        {"t":"2006","v":13.15},
+        {"t":"2007","v":13.58},
+        {"t":"2008","v":14.15},
+        {"t":"2009","v":15.84},
+        {"t":"2010","v":19.06},
+        {"t":"2011","v":16.78},
+        {"t":"2012","v":15.46},
+        {"t":"2013","v":14.79},
+        {"t":"2014","v":13.16},
+        {"t":"2015","v":13.42},
+        {"t":"2016","v":14.62},
+        {"t":"2017","v":15},
+        {"t":"2018","v":15.03},
+        {"t":"2019","v":15.82},
+        {"t":"2020","v":13.14},
+        {"t":"2021","v":15.57},
+        {"t":"2022","v":15.45},
+        {"t":"2023","v":13.53},
+        {"t":"2024","v":11.83},
+        {"t":"2025","v":11.84}
       ]
     }
   ]

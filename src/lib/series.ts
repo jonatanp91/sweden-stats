@@ -4,6 +4,10 @@ import type { Dataset, Series } from './types';
 /** Nästa period efter t, för år ("2024"), månad ("2024-03") och kvartal ("2024K1"). */
 function nextPeriod(t: string): string | null {
   if (/^\d{4}$/.test(t)) return String(Number(t) + 1);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) {
+    // Dag (svenskt kalenderdatum): räkna i UTC så att sommartid inte påverkar
+    return new Date(Date.parse(`${t}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  }
   const m = /^(\d{4})-(\d{2})$/.exec(t);
   if (m) {
     const y = Number(m[1]);

@@ -6,7 +6,6 @@ import { energi } from './energi.ts';
 import { elAnvandning } from './el-anvandning.ts';
 import { elHandel } from './el-handel.ts';
 import { elMarknad } from './el-marknad.ts';
-import { elTimvis } from './el-timvis.ts';
 import { geo } from './geo.ts';
 import { klimat } from './klimat.ts';
 import { skattekalkyl } from './skattekalkyl.ts';
@@ -17,4 +16,4 @@ import { statsskuld } from './statsskuld.ts';
 import { utslapp } from './utslapp.ts';
 
 // Ordningen spelar roll: skattekalkyl läser flödesdataseten som skatter och staten skriver.
-export const fetchers: Fetcher[] = [befolkning, klimat, utslapp, el, elAnvandning, elHandel, elMarknad, elTimvis, energi, geo, skatter, staten, statsskuld, skattekvot, skattekalkyl];
+export const fetchers: Fetcher[] = [befolkning, klimat, utslapp, el, elAnvandning, elHandel, elMarknad, energi, geo, skatter, staten, statsskuld, skattekvot, skattekalkyl];

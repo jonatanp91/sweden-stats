@@ -267,3 +267,27 @@ timme", och tyckte att liknande diagram visades ibland som staplar och ibland so
 - Regeln och gränsen på 8 färger (över alla varianter) kontrolleras av `src/lib/chart-rules.test.ts`.
 **Konsekvens:** Elsidan blir större (cirka 1,2 MB okomprimerad HTML, cirka 92 kB komprimerad) eftersom timdatan per
 elområde bäddas in. Blir det för tungt kan varianterna läggas i `public/data/` och hämtas när de väljs.
+
+## B-027 Ett produktionsdiagram med valbar tidsupplösning (2026-12-16)
+
+Ägaren ville slå ihop "Elproduktion per kraftslag sedan 1986", "Elproduktion per månad" och "Elproduktion timme för
+timme" till ett diagram där tidsupplösningen (år, månad, dag, timme) väljs i en meny, precis som elområdet, och med
+samma utseende (staplad yta) oberoende av upplösning.
+**Beslut:**
+- Schemat fick `resolutions`: standardupplösningen (år) bäddas in i datasetet – startsidans nyckeltal använder den –
+  och övriga skrivs till `public/data/el-produktion-kraftslag/{month,day,hour}.json` och hämtas först när de väljs.
+  Elsidan blev därmed mindre (cirka 260 kB HTML mot 1,2 MB när timdatan per elområde var inbäddad, B-026).
+- Källor: år = SCB TAB1010 (1986–, värmekraften samlad) och TAB78 per elområde (helår från 2021); månad = TAB5644
+  (2017–, värmekraften uppdelad på förnybar/icke förnybar) och TAB78 per elområde; dag = eSett, de senaste 365
+  svenska kalenderdygnen; timme = eSett, de senaste 14 dygnen. Dag och timme tas ur samma eSett-hämtning (ett anrop
+  per elområde, cirka ett år).
+- Gemensamma serienycklar och en fast färgordning (`colorKeys`) för alla upplösningar: vatten, kärn, vind, sol,
+  värme (förnybar/ej förnybar/samlad – samlad får samma färg som förnybar), övrigt. Årsvyn för hela Sverige har
+  därför bara en värmekraftserie (de tre värmekraftslagen i TAB1010 skulle ge fler än 8 färger totalt).
+- Diagram med `resolutions` är alltid staplad yta – undantag från B-026:s regel (årsdata = staplar), uttryckligen
+  begärt. Kontrolleras av `src/lib/chart-rules.test.ts`, som också validerar filerna under public/.
+- Ny periodtyp `day` ("2026-11-20", svenskt kalenderdygn; ett dygn räknas bara om alla dess timmar finns).
+- eSetts nivå skiljer sig från SCB:s: för januari–oktober 2026 ligger eSetts dagssummor 3,6–6,1 % lägre än TAB5644.
+  Skillnaden räknas fram vid varje hämtning och redovisas i noterna; orsaken är inte utredd.
+- Hämtaren `el-timvis` togs bort; `el` producerar både produktionsdiagrammet och `el-timvis-omraden`. Dataseten
+  `el-produktion-manad` och `el-timvis-produktion` finns inte längre.

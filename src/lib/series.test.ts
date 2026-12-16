@@ -15,6 +15,11 @@ describe('periodAxis', () => {
     expect(axis).toEqual(['2026-10-24T23:00Z', '2026-10-25T00:00Z', '2026-10-25T01:00Z', '2026-10-25T02:00Z']);
   });
 
+  it('hanterar dagar över månadsskifte och sommartid', () => {
+    const axis = periodAxis([{ key: 'a', label: 'a', points: [{ t: '2026-03-28', v: 1 }, { t: '2026-04-01', v: 2 }] }]);
+    expect(axis).toEqual(['2026-03-28', '2026-03-29', '2026-03-30', '2026-03-31', '2026-04-01']);
+  });
+
   it('hanterar halvår över årsskifte', () => {
     expect(periodAxis([{ key: 'a', label: 'a', points: [{ t: '2014H2', v: 1 }, { t: '2016H1', v: 2 }] }])).toEqual([
       '2014H2',
@@ -72,6 +77,7 @@ describe('format', () => {
     expect(formatPeriod('2024K2')).toBe('kv2 2024');
     expect(formatPeriod('2014H2')).toBe('jul–dec 2014');
     expect(formatPeriod('2015H1')).toBe('jan–jun 2015');
+    expect(formatPeriod('2026-03-05')).toBe('5 mar 2026');
     // UTC → svensk tid (vintertid +1, sommartid +2)
     expect(formatPeriod('2026-11-20T12:00Z')).toBe('20 nov 2026 kl. 13–14');
     expect(formatPeriod('2026-07-01T22:00Z')).toBe('2 jul 2026 kl. 00–01');
