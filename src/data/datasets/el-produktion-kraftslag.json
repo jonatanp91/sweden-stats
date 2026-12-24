@@ -38,11 +38,11 @@
       "org": "eSett",
       "name": "eSett Open Data – produktion per elområde och kraftslag (EXP16)",
       "url": "https://opendata.esett.com/production",
-      "apiUrl": "https://api.opendata.esett.com/EXP16/Volumes?start=2025-12-19T00:00:00.000Z&end=2026-12-23T13:59:27.900Z&mba=10Y1001A1001A44P",
+      "apiUrl": "https://api.opendata.esett.com/EXP16/Volumes?start=2025-12-20T00:00:00.000Z&end=2026-12-24T14:02:25.854Z&mba=10Y1001A1001A44P",
       "license": "Öppna data enligt eSetts användarvillkor (offentliga, ingen behörighet krävs; ingen namngiven licens)"
     }
   ],
-  "fetchedAt": "2026-12-23T13:59:25.715Z",
+  "fetchedAt": "2026-12-24T14:02:22.704Z",
   "notes": [
     "Nettoproduktion per kraftslag. Välj tidsupplösning och område i menyerna; diagrammet ser likadant ut i alla lägen.",
     "År: hela Sverige från SCB TAB1010 (1986–) – kraftslagen summerar till total tillförsel minus import för varje år. Värmekraft = kraftvärme, industriellt mottryck, kondenskraft och gasturbiner. Vindkraft redovisas från 1993 och solkraft från 2011. Elområden: SCB TAB78 summerat över årets tolv månader.",
