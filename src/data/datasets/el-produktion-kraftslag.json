@@ -38,18 +38,18 @@
       "org": "eSett",
       "name": "eSett Open Data – produktion per elområde och kraftslag (EXP16)",
       "url": "https://opendata.esett.com/production",
-      "apiUrl": "https://api.opendata.esett.com/EXP16/Volumes?start=2025-12-28T00:00:00.000Z&end=2027-01-01T15:07:05.881Z&mba=10Y1001A1001A44P",
+      "apiUrl": "https://api.opendata.esett.com/EXP16/Volumes?start=2025-12-29T00:00:00.000Z&end=2027-01-02T13:52:55.543Z&mba=10Y1001A1001A44P",
       "license": "Öppna data enligt eSetts användarvillkor (offentliga, ingen behörighet krävs; ingen namngiven licens)"
     }
   ],
-  "fetchedAt": "2027-01-01T15:07:03.357Z",
+  "fetchedAt": "2027-01-02T13:52:53.722Z",
   "notes": [
     "Nettoproduktion per kraftslag. Välj tidsupplösning och område i menyerna; diagrammet ser likadant ut i alla lägen.",
     "År: hela Sverige från SCB TAB1010 (1986–) – kraftslagen summerar till total tillförsel minus import för varje år. Värmekraft = kraftvärme, industriellt mottryck, kondenskraft och gasturbiner. Vindkraft redovisas från 1993 och solkraft från 2011. Elområden: SCB TAB78 summerat över årets tolv månader.",
     "Månad: hela Sverige från SCB TAB5644 (2017–); elområden från SCB TAB78 (2021–). Kontroll: kraftslagen summerar till områdets produktion och områdena till rikets.",
     "Dag och timme: eSett (avräkningsdata, kvartsvärden summerade till timmar och svenska kalenderdygn). Hela Sverige = summan av SE1–SE4. Kontroll: kraftslagen summerar till eSetts total för varje område och timme. Övrigt = ospecificerad produktion och energilager.",
     "Hämtaren sorterar bort timmar med uppenbart felaktiga kvartsvärden; vid den senaste hämtningen fanns inga. En timme sorteras bort när en kvart är mer än tre gånger större eller mindre än både kvarten före och kvarten efter; eSett kan rätta sådana fel i efterhand.",
-    "eSetts avräknade produktion (dag/timme) ligger 3,6–6,1 % lägre än SCB:s månadsstatistik de månader båda täcker (2026-01–2026-10). Källorna mäter inte exakt samma sak, så nivåerna i dag- och timvyn är inte direkt jämförbara med år och månad.",
+    "eSetts avräknade produktion (dag/timme) ligger 3,7–6,1 % lägre än SCB:s månadsstatistik de månader båda täcker (2026-02–2026-10). Källorna mäter inte exakt samma sak, så nivåerna i dag- och timvyn är inte direkt jämförbara med år och månad.",
     "Vattenkraft inkluderar pumpkraft. De senaste månaderna kan vara preliminära.",
     "Dag- och timdata uppdateras automatiskt en gång per dygn."
   ],
